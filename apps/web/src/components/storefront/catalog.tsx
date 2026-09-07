@@ -13,15 +13,6 @@ import { useBrands, useCategories } from "@/hooks";
 import { cn } from "@/lib/utils";
 import type { ProductCard as ProductCardType } from "@/lib/types";
 
-/** ₹1,234 — no decimals, Indian digit grouping. */
-export function formatInr(amount: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 /* ── Quantity stepper ────────────────────────────────────────────────────────
    `step` is not decoration: steel ships in bundles of ten and wire in 90 m
    coils, so the API rejects a quantity that is not a multiple. Enforcing it in
@@ -167,22 +158,7 @@ export function ProductCard({
           </p>
         )}
 
-        <div className="mt-auto flex items-end justify-between gap-2 pt-4">
-          <div className="min-w-0">
-            {product.price ? (
-              <>
-                <p className="font-display text-sm font-bold text-foreground">
-                  {formatInr(product.price.sellingPrice)}
-                </p>
-                <p className="mt-0.5 font-mono text-2xs text-muted-foreground">
-                  per {product.price.unit.toLowerCase()}
-                </p>
-              </>
-            ) : (
-              <p className="font-display text-sm font-bold text-accent-text">Price on request</p>
-            )}
-          </div>
-        </div>
+        <div className="mt-auto" />
 
         <button
           type="button"
@@ -238,7 +214,7 @@ export function Filters({ className }: { className?: string }) {
     startTransition(() => router.push(`/products?${next.toString()}`, { scroll: false }));
   }
 
-  const activeCount = ["categoryId", "brandId", "minPrice", "maxPrice", "inStock"].filter((k) =>
+  const activeCount = ["categoryId", "brandId", "inStock"].filter((k) =>
     params.get(k),
   ).length;
 
@@ -287,30 +263,6 @@ export function Filters({ className }: { className?: string }) {
               onSelect={() => setParam("brandId", params.get("brandId") === b.id ? null : b.id)}
             />
           ))}
-        </div>
-      </FilterGroup>
-
-      <FilterGroup title="Price (₹)">
-        <div className="flex items-center gap-2">
-          <input
-            type="number"
-            inputMode="numeric"
-            placeholder="Min"
-            defaultValue={params.get("minPrice") ?? ""}
-            onBlur={(e) => setParam("minPrice", e.target.value)}
-            aria-label="Minimum price in rupees"
-            className="h-9 w-full rounded-[--radius-sm] border border-border bg-surface px-3 text-sm"
-          />
-          <span aria-hidden className="text-muted-foreground">–</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            placeholder="Max"
-            defaultValue={params.get("maxPrice") ?? ""}
-            onBlur={(e) => setParam("maxPrice", e.target.value)}
-            aria-label="Maximum price in rupees"
-            className="h-9 w-full rounded-[--radius-sm] border border-border bg-surface px-3 text-sm"
-          />
         </div>
       </FilterGroup>
 

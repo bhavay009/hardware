@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { formatInr, QuantityStepper } from "@/components/storefront/catalog";
+import { QuantityStepper } from "@/components/storefront/catalog";
 import { AddToListButton } from "@/components/storefront/add-to-list";
 import { QuoteButtons } from "@/components/storefront/quote-buttons";
 import { cn } from "@/lib/utils";
@@ -110,14 +110,13 @@ export function ProductPurchasePanel({
 
   return (
     <div className="mt-6 border-t border-border pt-6">
-      {/* Shows the shop's set rate when there is one — this is a quotation-first
-          business, not a price-hidden one; "Price on request" is the honest
-          fallback only when a variant genuinely has no rate set yet. */}
-      <p className="font-display text-2xl font-bold text-accent-text">
-        {selected.sellingPrice > 0 ? formatInr(selected.sellingPrice) : "Price on request"}
+      {/* No price shown on the storefront — this is a quotation-first business,
+          so rates are confirmed on request rather than displayed on the page. */}
+      <p className="font-display text-lg font-bold uppercase tracking-tight text-accent-text">
+        Request a quote for current rates
       </p>
       <p className="mt-1 font-mono text-2xs text-muted-foreground">
-        quoted per {selected.unit.toLowerCase()}
+        Priced per {selected.unit.toLowerCase()}
         {gstRate !== null && ` · ${gstRate}% GST applies`}
       </p>
 

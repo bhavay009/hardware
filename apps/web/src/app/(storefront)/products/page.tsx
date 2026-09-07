@@ -92,8 +92,6 @@ function ProductsView() {
               <option value="relevance">Most relevant</option>
               <option value="newest">Newest first</option>
               <option value="rating">Best rated</option>
-              <option value="price_asc">Price: low to high</option>
-              <option value="price_desc">Price: high to low</option>
             </select>
             <ChevronDown
               aria-hidden

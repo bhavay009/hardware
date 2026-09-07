@@ -235,43 +235,69 @@ export function Products() {
 
 /* ── Brands ─────────────────────────────────────────────────────────────── */
 
+/** First letter of up to two words — "Birla HIL" → "BH", "Astral" → "A". */
+function initials(name: string): string {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+}
+
 export function Brands() {
   const { data, isLoading } = useBrands();
-  // The live brand list is the real seeded data; SHOP.brands (read off the
-  // shop's own signage) is the fallback if the table is empty when this
-  // renders — never an invented brand name either way.
-  const names = !isLoading && (data?.data?.length ?? 0) > 0
-    ? (data!.data.map((b) => b.name))
-    : SHOP.brands;
-
-  const marquee = [...names, ...names];
+  // The live brand list is the real seeded data (with a logoUrl the admin can
+  // set); SHOP.brands (read off the shop's own signage) is the fallback if the
+  // table is empty when this renders — never an invented brand name either way.
+  const brands: Array<{ id: string; name: string; logoUrl: string | null }> =
+    !isLoading && (data?.data?.length ?? 0) > 0
+      ? data!.data
+      : SHOP.brands.map((name) => ({ id: name, name, logoUrl: null }));
 
   return (
-    <section className="border-y border-border bg-surface-sunken py-16">
+    <section className="border-y border-border bg-surface-sunken py-16 sm:py-20">
       <div className="container-page">
         <Reveal>
           <Eyebrow>Brands we work with</Eyebrow>
         </Reveal>
       </div>
 
-      <div
-        className="relative mt-10 overflow-hidden"
-        style={{
-          maskImage: "linear-gradient(to right, transparent, black 12%, black 88%, transparent)",
-          WebkitMaskImage: "linear-gradient(to right, transparent, black 12%, black 88%, transparent)",
-        }}
-      >
-        <div className="flex w-max animate-[marquee_42s_linear_infinite] gap-10 hover:[animation-play-state:paused]">
-          {marquee.map((name, i) => (
-            <span
-              key={`${name}-${i}`}
-              aria-hidden={i >= names.length}
-              className="shrink-0 font-display text-xl font-semibold uppercase tracking-tight text-muted-foreground sm:text-2xl"
-            >
-              {name}
-            </span>
+      {/* A logo wall, not a marquee — most brands have no uploaded mark yet,
+          so each tile falls back to a monogram rather than an empty gap or a
+          wall of plain scrolling text. Hairline dividers come from the 1px
+          gap between the border-colored grid and surface-filled tiles. */}
+      <div className="container-page mt-10">
+        <Stagger
+          className="grid grid-cols-3 gap-px overflow-hidden rounded-[--radius-md] border border-border bg-border sm:grid-cols-4 lg:grid-cols-6"
+          gap={0.03}
+        >
+          {brands.map((b) => (
+            <StaggerItem key={b.id}>
+              <div className="group flex aspect-[3/2] flex-col items-center justify-center gap-2.5 bg-surface-sunken p-4 transition-colors duration-300 hover:bg-surface">
+                {b.logoUrl ? (
+                  <div className="relative h-8 w-full max-w-24">
+                    <Image
+                      src={b.logoUrl}
+                      alt={b.name}
+                      fill
+                      sizes="120px"
+                      className="object-contain grayscale transition-all duration-300 group-hover:grayscale-0"
+                    />
+                  </div>
+                ) : (
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full border border-border-strong font-display text-sm font-bold text-muted-foreground transition-colors duration-300 group-hover:border-accent group-hover:text-accent-text">
+                    {initials(b.name)}
+                  </span>
+                )}
+                <span className="line-clamp-1 text-center font-mono text-2xs uppercase tracking-[0.08em] text-muted-foreground">
+                  {b.name}
+                </span>
+              </div>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </div>
     </section>
   );
