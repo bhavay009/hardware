@@ -1,0 +1,345 @@
+@import "tailwindcss";
+
+/* next-themes writes .dark on <html>, so dark: must key off the class,
+   not prefers-color-scheme (Tailwind v4's default). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   DESIGN TOKENS
+
+   Editorial, monochrome-first system: a warm off-white ground, near-black
+   type, hairline borders, and exactly one accent (a burnt terracotta) used
+   sparingly — a small rule, an eyebrow label, a hover state, never a fill
+   that competes with the product photography. The goal is a premium
+   industrial-supplier feel (Apple × architecture studio × Swiss editorial),
+   not a "brand colour on every button" storefront.
+   ========================================================================== */
+
+@theme {
+  /* ---- Ink: warm neutral scale, hand-tuned around the four fixed brand
+          values (bg / border / muted-text / ink-text) rather than generated,
+          so those four land exactly on spec. ---- */
+  --color-ink-0: #ffffff;
+  --color-ink-50: #fafaf8;
+  --color-ink-100: #f5f4f1;   /* primary background */
+  --color-ink-150: #eeece7;
+  --color-ink-200: #d9d8d4;   /* border */
+  --color-ink-300: #c3c1ba;
+  --color-ink-400: #9d9a92;
+  --color-ink-500: #777777;   /* muted text */
+  --color-ink-600: #5c5a55;
+  --color-ink-700: #423f3a;
+  --color-ink-800: #262421;
+  --color-ink-900: #111111;   /* primary text */
+  --color-ink-950: #0a0a09;
+
+  /* ---- Accent: burnt terracotta. One colour, used for a rule, an eyebrow,
+          a hover state, a status dot — never a large fill. ---- */
+  --color-clay-100: #f2e2d4;
+  --color-clay-200: #e4c5a9;
+  --color-clay-300: #d4a679;
+  --color-clay-400: #c5854d;
+  --color-clay-500: #b76532;   /* the accent */
+  --color-clay-600: #9c5527;
+  --color-clay-700: #7d431f;
+
+  /* ---- Semantic status (kept for form/order-state feedback; never used for
+          decoration) ---- */
+  --color-success: oklch(0.6 0.13 152);
+  --color-warning: oklch(0.78 0.15 82);
+  --color-danger: oklch(0.56 0.2 27);
+
+  /* ---- Typography.
+          Inter Tight: the display/heading face — tight tracking, a Helvetica-
+            Neue-adjacent premium sans that holds up huge and set loose.
+          Inter: body copy — neutral, highly legible at small sizes.
+          JetBrains Mono: reserved for admin tables and reference numbers
+            where columns must align; never used in storefront prose. ---- */
+  --font-display: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* ---- Type scale: tight, editorial, clamp()-based display sizes so
+          headlines scale with the viewport rather than jumping at breakpoints. ---- */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-display-sm: clamp(1.9rem, 1.4rem + 2.4vw, 2.75rem);
+  --text-display-sm--line-height: 1.05;
+  --text-display-sm--letter-spacing: -0.025em;
+  --text-display-md: clamp(2.4rem, 1.5rem + 4.4vw, 4rem);
+  --text-display-md--line-height: 1.0;
+  --text-display-md--letter-spacing: -0.03em;
+  --text-display-lg: clamp(2.75rem, 1rem + 8vw, 6.5rem);
+  --text-display-lg--line-height: 0.94;
+  --text-display-lg--letter-spacing: -0.035em;
+
+  /* ---- Radii: deliberately small. Editorial cards read as sharp rectangles
+          with a hairline border, not rounded ecommerce tiles. ---- */
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+
+  /* ---- Easings. A long, decelerating tail — fast to start, slow to settle. ---- */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --animate-marquee: marquee 42s linear infinite;
+  --animate-shimmer: shimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+
+/* ==========================================================================
+   SEMANTIC LAYER
+   Components reference these, never raw palette steps — retheming stays a
+   variable override, not a component rewrite.
+   ========================================================================== */
+
+:root {
+  --background: var(--color-ink-100);
+  --foreground: var(--color-ink-900);
+  --surface: var(--color-ink-0);
+  --surface-raised: var(--color-ink-0);
+  --surface-sunken: var(--color-ink-150);
+  --muted: var(--color-ink-150);
+  --muted-foreground: var(--color-ink-500);
+  --border: var(--color-ink-200);
+  --border-strong: var(--color-ink-300);
+
+  --accent: var(--color-clay-500);
+  --accent-hover: var(--color-clay-600);
+  --accent-foreground: var(--color-ink-0);
+  --accent-subtle: var(--color-clay-100);
+  --accent-text: var(--color-clay-600);
+  --ring: var(--color-clay-500);
+
+  /* Legacy "second brand colour" slot, kept only so any un-migrated component
+     still renders coherently (solid ink, not yellow) rather than breaking. */
+  --gold: var(--color-ink-900);
+  --gold-hover: var(--color-ink-700);
+  --gold-foreground: var(--color-ink-0);
+  --gold-subtle: var(--color-ink-150);
+
+  /* Tinted surfaces — warm neutral steps, not a cool colour cast. */
+  --tint: var(--color-ink-100);
+  --tint-alt: var(--color-ink-150);
+  --tint-deep: var(--color-ink-200);
+
+  --glass-bg: oklch(1 0 0 / 0.78);
+  --glass-border: oklch(1 0 0 / 0.6);
+  --glass-blur: saturate(140%) blur(14px);
+
+  /* Deliberately restrained — a 1px hairline border carries most surfaces;
+     shadow is reserved for genuinely floating elements (menus, drawers). */
+  --shadow-soft: 0 1px 2px oklch(0.15 0.01 60 / 0.04);
+  --shadow-lifted: 0 8px 24px oklch(0.15 0.01 60 / 0.08);
+  --shadow-ember: var(--shadow-soft);
+  --shadow-gold: var(--shadow-soft);
+
+  /* ---- Data visualisation (admin dashboard only) — unchanged, validated
+     separately for contrast; the storefront redesign does not touch these. ---- */
+  --viz-series-1: #eb6834;
+  --viz-series-2: #2a78d6;
+  --viz-series-3: #1baf7a;
+  --viz-grid: var(--color-ink-200);
+  --viz-axis-text: var(--color-ink-500);
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: #14130f;
+  --foreground: var(--color-ink-100);
+  --surface: #1a1915;
+  --surface-raised: #201f1a;
+  --surface-sunken: #100f0c;
+  --muted: #201f1a;
+  --muted-foreground: var(--color-ink-400);
+  --border: #2c2a25;
+  --border-strong: #3a3832;
+
+  --accent: var(--color-clay-400);
+  --accent-hover: var(--color-clay-300);
+  --accent-foreground: #14130f;
+  --accent-text: var(--color-clay-300);
+  --accent-subtle: #2c2117;
+  --ring: var(--color-clay-400);
+
+  --gold: var(--color-ink-100);
+  --gold-hover: var(--color-ink-200);
+  --gold-foreground: #14130f;
+  --gold-subtle: #201f1a;
+
+  --tint: #1a1915;
+  --tint-alt: #201f1a;
+  --tint-deep: #262420;
+
+  --glass-bg: oklch(0.13 0.006 54 / 0.75);
+  --glass-border: oklch(1 0 0 / 0.08);
+
+  --shadow-soft: 0 1px 2px oklch(0 0 0 / 0.3);
+  --shadow-lifted: 0 8px 28px oklch(0 0 0 / 0.4);
+
+  --viz-series-1: #d95926;
+  --viz-series-2: #3987e5;
+  --viz-series-3: #199e70;
+  --viz-grid: #2c2a25;
+  --viz-axis-text: var(--color-ink-400);
+
+  color-scheme: dark;
+}
+
+/* Expose the semantic layer to Tailwind utilities (bg-surface, text-muted-foreground…) */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-text: var(--accent-text);
+  --color-ring: var(--ring);
+  --color-gold: var(--gold);
+  --color-gold-hover: var(--gold-hover);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-gold-subtle: var(--gold-subtle);
+  --color-tint: var(--tint);
+  --color-tint-alt: var(--tint-alt);
+  --color-tint-deep: var(--tint-deep);
+}
+
+/* ==========================================================================
+   BASE
+   ========================================================================== */
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* A single, consistent focus ring. Never `outline: none` without a
+     replacement — keyboard users lose the page entirely. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  /* Accessibility is not optional. Anyone who has set "reduce motion" has
+     asked for it — usually because motion makes them ill. Honour it globally
+     so no individual component can forget. */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ==========================================================================
+   COMPONENT UTILITIES
+   ========================================================================== */
+
+@utility glass {
+  background-color: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+}
+
+/* Gradient text with a fallback: background-clip:text is well supported, but
+   if it fails the text must still be readable, not invisible. */
+@utility text-gradient {
+  background-image: linear-gradient(
+    135deg,
+    var(--foreground) 0%,
+    var(--foreground) 45%,
+    var(--accent) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+@supports not (background-clip: text) {
+  .text-gradient { color: var(--foreground); }
+}
+
+/* Blueprint grid — a nod to engineering drawings, masked so it fades rather
+   than tiling to the edges (a hard tile edge reads as an unfinished asset). */
+@utility grid-blueprint {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 20%, transparent 75%);
+}
+
+@utility container-page {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  max-width: 80rem;
+  @media (width >= 48rem) { padding-inline: 2rem; }
+  @media (width >= 80rem) { padding-inline: 2.5rem; }
+}
+
+/* Hairline dividers that survive dark mode — a plain border-t reads too heavy
+   on near-black. */
+@utility rule-fade {
+  background: linear-gradient(to right, transparent, var(--border), transparent);
+  height: 1px;
+}

@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      # pgvector image so the real migration applies unmodified — CI is the one
+      # place the schema should be exercised exactly as production will see it.
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hardware_erp_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hardware_erp_test
+      JWT_ACCESS_SECRET: ci-secret-that-is-long-enough-for-validation-12345
+      CORS_ORIGINS: http://localhost:3000
+      LOG_LEVEL: silent
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate --schema packages/db/prisma/schema.prisma
+
+      - name: Apply schema
+        run: npx prisma migrate diff --from-empty --to-schema-datamodel packages/db/prisma/schema.prisma --script | psql "$DATABASE_URL"
+
+      - name: Typecheck API
+        run: npm run typecheck --workspace=@hardware-erp/api
+
+      - name: Test API
+        run: npm run test --workspace=@hardware-erp/api
+
+      - name: Test web
+        run: npm run test --workspace=@hardware-erp/web
+
+      - name: Build API
+        run: npm run build --workspace=@hardware-erp/api
+
+      - name: Build web
+        run: npm run build --workspace=@hardware-erp/web
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1

@@ -1,0 +1,122 @@
+name: Deploy
+
+# Deploys on merge to main, and only after CI has passed on that exact commit.
+#
+# `workflow_run` rather than `push` is deliberate: a `push`-triggered deploy job
+# races the CI job, so a commit with failing tests can reach production while CI
+# is still red. Chaining off CI's completion makes a green build a precondition
+# rather than a coincidence.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    branches: [main]
+    types: [completed]
+  # Manual re-deploy, for the case where the platform failed rather than the code.
+  workflow_dispatch:
+
+concurrency:
+  # Never run two deploys at once. `cancel-in-progress: false` because a
+  # half-applied migration is worse than a slightly stale deploy — let the
+  # running one finish, then run the next.
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    # workflow_dispatch has no upstream conclusion, so accept it unconditionally.
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "CI green on ${{ github.event.workflow_run.head_sha || github.sha }} — proceeding"
+
+  api:
+    needs: guard
+    runs-on: ubuntu-latest
+    # Requires a `production` environment in repo settings. Add required
+    # reviewers there to turn this into a gated deploy; without reviewers it
+    # simply scopes the secrets.
+    environment:
+      name: production
+      url: ${{ vars.API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Deploy the commit CI actually tested, not whatever main points at now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Deploy to Railway
+        run: npx --yes @railway/cli@latest up --service "${{ vars.RAILWAY_SERVICE }}" --ci
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+
+      # Railway's own healthcheck already gates the rollout on /ready. This is a
+      # second, external check: it confirms the new revision is reachable from
+      # outside the platform, which is the thing a user actually experiences.
+      - name: Verify readiness from outside
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            code=$(curl -s -o /tmp/ready.json -w '%{http_code}' "${{ vars.API_URL }}/ready" || echo 000)
+            if [ "$code" = "200" ]; then
+              echo "ready after ${attempt} attempt(s):"; cat /tmp/ready.json; exit 0
+            fi
+            echo "attempt ${attempt}: HTTP ${code}"
+            sleep 10
+          done
+          echo "::error::API never became ready — see the runbook in docs/11-deployment.md"
+          cat /tmp/ready.json || true
+          exit 1
+
+  web:
+    needs: guard
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.WEB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      # `vercel build` locally then `deploy --prebuilt` rather than letting
+      # Vercel build from git: the artefact deployed is then the one produced
+      # from the commit CI verified, and a build failure surfaces here with full
+      # logs instead of in a dashboard.
+      - name: Deploy to Vercel
+        run: |
+          set -euo pipefail
+          npx --yes vercel@latest pull --yes --environment=production --token "$VERCEL_TOKEN"
+          npx --yes vercel@latest build --prod --token "$VERCEL_TOKEN"
+          npx --yes vercel@latest deploy --prebuilt --prod --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+  # Deploying the API and the web app independently means one can succeed while
+  # the other fails. This job makes that state visible rather than letting a
+  # green checkmark on one of two jobs read as a successful release.
+  report:
+    needs: [api, web]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarise
+        run: |
+          {
+            echo "### Deploy result"
+            echo ""
+            echo "| Target | Result |"
+            echo "|---|---|"
+            echo "| API (Railway) | ${{ needs.api.result }} |"
+            echo "| Web (Vercel)  | ${{ needs.web.result }} |"
+            echo ""
+            echo "Commit: \`${{ github.event.workflow_run.head_sha || github.sha }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "${{ needs.api.result }}" != "success" ] || [ "${{ needs.web.result }}" != "success" ]; then
+            echo "::error::Partial deploy — API and web are on different commits. See docs/11-deployment.md § Rollback"
+            exit 1
+          fi
