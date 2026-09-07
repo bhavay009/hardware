@@ -7,6 +7,7 @@ import { serverFetch } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import type { Page, ProductCard as ProductCardType, ProductDetail } from "@/lib/types";
 import { SHOP, formatPhone, telHref } from "@/config/shop";
+import { cn } from "@/lib/utils";
 import { ProductGallery, ProductPurchasePanel } from "./purchase-panel";
 
 /**
@@ -132,13 +133,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </ol>
       </nav>
 
-      {/* LEFT: photography. RIGHT: identity, price, quantity, quote CTA. */}
-      <div className="grid gap-10 lg:grid-cols-2">
-        <div>
-          <ProductGallery images={product.images} productName={product.name} />
-        </div>
+      {/* LEFT: photography (only when the product actually has photos — no
+          placeholder box reserving space for a picture that doesn't exist
+          yet). RIGHT: identity, price, quantity, quote CTA. */}
+      <div className={cn("grid gap-10", product.images.length > 0 && "lg:grid-cols-2")}>
+        {product.images.length > 0 && (
+          <div>
+            <ProductGallery images={product.images} productName={product.name} />
+          </div>
+        )}
 
-        <div className="lg:self-start">
+        <div className={cn("lg:self-start", product.images.length === 0 && "lg:max-w-2xl")}>
           {product.brand && (
             <Link
               href={`/products?brandId=${product.brand.id}`}

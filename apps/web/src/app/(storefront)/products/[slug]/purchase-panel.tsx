@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ImageOff } from "lucide-react";
 import { formatInr, QuantityStepper } from "@/components/storefront/catalog";
 import { AddToListButton } from "@/components/storefront/add-to-list";
 import { QuoteButtons } from "@/components/storefront/quote-buttons";
@@ -24,13 +23,8 @@ export function ProductGallery({
   const [activeId, setActiveId] = useState(images[0]?.id);
   const active = images.find((img) => img.id === activeId) ?? images[0];
 
-  if (!active) {
-    return (
-      <div className="grid aspect-square w-full place-items-center rounded-[--radius-md] border border-border bg-tint">
-        <ImageOff className="size-10 text-muted-foreground/40" aria-hidden />
-      </div>
-    );
-  }
+  // Callers only render this component once `images.length > 0`.
+  if (!active) return null;
 
   return (
     <div>

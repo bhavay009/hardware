@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ImageOff, Minus, Plus, SlidersHorizontal, X } from "lucide-react";
+import { Minus, Plus, SlidersHorizontal, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Badge } from "@/components/ui";
 import { StaggerItem, Stagger } from "@/components/motion";
@@ -119,9 +119,10 @@ export function ProductCard({
         featured ? "border-t-2 border-t-accent border-x-border border-b-border" : "border-border",
       )}
     >
-      {/* Image */}
-      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-tint">
-        {product.image ? (
+      {/* Image — only rendered once the product actually has a photo; no
+          placeholder box for the (currently common) case of no image yet. */}
+      {product.image && (
+        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-tint">
           <Image
             src={product.image.url}
             alt={product.image.altText ?? product.name}
@@ -131,24 +132,26 @@ export function ProductCard({
             placeholder={product.image.blurDataUrl ? "blur" : "empty"}
             blurDataURL={product.image.blurDataUrl ?? undefined}
           />
-        ) : (
-          <div className="grid size-full place-items-center">
-            <ImageOff className="size-6 text-muted-foreground/50" aria-hidden />
-          </div>
-        )}
-
-        {!product.inStock && (
-          <span className="absolute left-2 top-2 rounded-[--radius-xs] border border-border-strong bg-surface/95 px-2 py-0.5 font-mono text-2xs font-medium uppercase tracking-[0.1em] text-muted-foreground">
-            Out of stock
-          </span>
-        )}
-      </div>
+          {!product.inStock && (
+            <span className="absolute left-2 top-2 rounded-[--radius-xs] border border-border-strong bg-surface/95 px-2 py-0.5 font-mono text-2xs font-medium uppercase tracking-[0.1em] text-muted-foreground">
+              Out of stock
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Body */}
       <div className="flex flex-1 flex-col p-3.5">
-        <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
-          {product.category.name}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
+            {product.category.name}
+          </p>
+          {!product.inStock && !product.image && (
+            <span className="rounded-[--radius-xs] border border-border-strong px-2 py-0.5 font-mono text-2xs font-medium uppercase tracking-[0.1em] text-muted-foreground">
+              Out of stock
+            </span>
+          )}
+        </div>
 
         <h3 className="mt-1.5 line-clamp-2 font-display text-sm font-semibold leading-snug text-foreground">
           {product.name}

@@ -109,12 +109,12 @@
    ========================================================================== */
 
 :root {
-  --background: var(--color-ink-100);
+  --background: var(--color-ink-0);
   --foreground: var(--color-ink-900);
   --surface: var(--color-ink-0);
   --surface-raised: var(--color-ink-0);
-  --surface-sunken: var(--color-ink-150);
-  --muted: var(--color-ink-150);
+  --surface-sunken: var(--color-ink-100);
+  --muted: var(--color-ink-100);
   --muted-foreground: var(--color-ink-500);
   --border: var(--color-ink-200);
   --border-strong: var(--color-ink-300);
