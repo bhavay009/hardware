@@ -33,7 +33,7 @@ export const SHOP = {
   phones: ["8826835746", "9891900046"],
 
   /** WhatsApp destination for quote requests. Country code required, no "+". */
-  whatsapp: "918826835746",
+  whatsapp: "918448619046",
 
   /**
    * ⚠️ NOT SET — I could not read an email address anywhere in the photos and

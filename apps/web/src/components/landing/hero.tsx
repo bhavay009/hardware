@@ -81,6 +81,19 @@ export function Hero() {
                   sizes="(min-width: 768px) 45vw, 100vw"
                   className="object-cover"
                 />
+                {/* A caption plate, not a decoration — the same accent-rule +
+                    tracked-caps device as `Eyebrow`, carried onto the photo so
+                    it reads as a credited plate rather than a stock image. */}
+                <div
+                  className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/55 to-transparent"
+                  aria-hidden
+                />
+                <div className="absolute bottom-4 left-4 flex items-center gap-2">
+                  <span className="h-px w-4 bg-accent" aria-hidden />
+                  <span className="font-mono text-2xs uppercase tracking-[0.18em] text-white">
+                    Behind the counter
+                  </span>
+                </div>
               </div>
             </div>
           </Reveal>
