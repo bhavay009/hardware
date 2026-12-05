@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardList, Trash2 } from "lucide-react";
+import { ClipboardList, FileText, PackagePlus, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Card, Input, Textarea } from "@/components/ui";
 import { QuantityStepper } from "@/components/storefront/catalog";
@@ -15,6 +15,7 @@ import { SHOP } from "@/config/shop";
 import type { QuoteRequestInput, QuoteRequestResult } from "@/lib/types";
 
 const PINCODE_RE = /^[1-9][0-9]{5}$/;
+const UNITS = ["PIECE", "PACKET", "BOX", "KILOGRAM", "GRAM", "METRE", "FOOT", "LITRE", "ROLL", "SET", "BUNDLE", "BAG"];
 
 /**
  * The Quote Builder — the page version of the enquiry list, and the one real
@@ -29,6 +30,8 @@ export default function ListPage() {
   const ready = useEnquiryStore((s) => s.ready);
   const setQuantity = useEnquiryStore((s) => s.setQuantity);
   const remove = useEnquiryStore((s) => s.remove);
+  const add = useEnquiryStore((s) => s.add);
+  const update = useEnquiryStore((s) => s.update);
   const clear = useEnquiryStore((s) => s.clear);
 
   // Avoid rendering list contents until localStorage has been read, otherwise
@@ -46,6 +49,17 @@ export default function ListPage() {
   const [siteAddress, setSiteAddress] = useState("");
   const [pincode, setPincode] = useState("");
   const [notes, setNotes] = useState("");
+  const [fulfilment, setFulfilment] = useState<"DELIVERY" | "PICKUP">("DELIVERY");
+  const [landmark, setLandmark] = useState("");
+  const [preferredTime, setPreferredTime] = useState("");
+  const [gstin, setGstin] = useState("");
+  const [customName, setCustomName] = useState("");
+  const [customQty, setCustomQty] = useState("1");
+  const [customUnit, setCustomUnit] = useState("PIECE");
+  const [customBrand, setCustomBrand] = useState("");
+  const [customSize, setCustomSize] = useState("");
+  const [customNotes, setCustomNotes] = useState("");
+  const [materialList, setMaterialList] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
   const [reference] = useState(() => enquiryReference());
@@ -56,6 +70,34 @@ export default function ListPage() {
 
   const deliveryCheck = useCheckDelivery();
   const submitQuote = useSubmitQuoteRequest();
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("custom");
+    if (requested) {
+      setShowEmptyCartForm(true);
+      setCustomName(requested);
+    }
+  }, []);
+
+  function addCustomItem() {
+    const name = customName.trim();
+    const quantity = Number(customQty);
+    if (!name || !Number.isFinite(quantity) || quantity <= 0) return;
+    add({
+      variantId: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      productName: name,
+      productSlug: "",
+      variantName: [customSize.trim(), customBrand.trim()].filter(Boolean).join(" · "),
+      sku: "",
+      unit: customUnit,
+      unitLabel: customUnit,
+      isCustom: true,
+      preferredBrand: customBrand.trim(),
+      size: customSize.trim(),
+      notes: customNotes.trim(),
+    }, quantity);
+    setCustomName(""); setCustomQty("1"); setCustomBrand(""); setCustomSize(""); setCustomNotes("");
+  }
 
   function onPincodeBlur() {
     const trimmed = pincode.trim();
@@ -73,7 +115,12 @@ export default function ListPage() {
       leadEmail.trim() && `Email: ${leadEmail.trim()}`,
       siteAddress.trim() &&
         `Delivery address: ${siteAddress.trim()}${pincode.trim() ? `, ${pincode.trim()}` : ""}`,
+      `Fulfilment: ${fulfilment === "DELIVERY" ? "Home / site delivery" : "Store pickup"}`,
+      landmark.trim() && `Landmark: ${landmark.trim()}`,
+      preferredTime.trim() && `Preferred time: ${preferredTime.trim()}`,
+      gstin.trim() && `GSTIN: ${gstin.trim().toUpperCase()}`,
       notes.trim() && `Additional requirements: ${notes.trim()}`,
+      materialList.trim() && `Original material list:\n${materialList.trim()}`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -81,10 +128,10 @@ export default function ListPage() {
     return {
       lines: lines.map((l) => ({
         productName: l.productName,
-        variantName: l.variantName,
         sku: l.sku,
         quantity: l.quantity,
         unit: l.unit,
+        variantName: [l.size, l.preferredBrand && `Brand: ${l.preferredBrand}`, l.notes && `Note: ${l.notes}`].filter(Boolean).join(" | ") || l.variantName,
       })),
       note: contactNote,
       source: "website quote builder",
@@ -100,7 +147,7 @@ export default function ListPage() {
       setFormError("Please fill in your name, phone and delivery address.");
       return;
     }
-    if (lines.length === 0 && !notes.trim()) {
+    if (lines.length === 0 && !notes.trim() && !materialList.trim()) {
       setFormError("Add at least one item, or describe what you need below.");
       return;
     }
@@ -108,8 +155,9 @@ export default function ListPage() {
     const items: QuoteRequestInput["items"] =
       lines.length > 0
         ? lines.map((l) => ({
-            variantId: l.variantId,
+            ...(!l.isCustom ? { variantId: l.variantId } : {}),
             description: l.variantName ? `${l.productName} — ${l.variantName}` : l.productName,
+            ...(l.notes || l.size || l.preferredBrand ? { description: `${l.productName}${l.size ? ` — Size: ${l.size}` : ""}${l.preferredBrand ? ` — Brand: ${l.preferredBrand}` : ""}${l.notes ? ` — Note: ${l.notes}` : ""}` } : {}),
             quantity: l.quantity,
             unit: l.unit,
           }))
@@ -121,7 +169,14 @@ export default function ListPage() {
       leadEmail: leadEmail.trim() || undefined,
       siteAddress: siteAddress.trim(),
       pincode: pincode.trim() || undefined,
-      notes: notes.trim() || undefined,
+      notes: [
+        `Fulfilment: ${fulfilment === "DELIVERY" ? "Home / site delivery" : "Store pickup"}`,
+        landmark.trim() && `Landmark: ${landmark.trim()}`,
+        preferredTime.trim() && `Preferred time: ${preferredTime.trim()}`,
+        gstin.trim() && `GSTIN: ${gstin.trim().toUpperCase()}`,
+        notes.trim(),
+        materialList.trim() && `Original material list:\n${materialList.trim()}`,
+      ].filter(Boolean).join("\n") || undefined,
       items,
     };
 
@@ -153,6 +208,8 @@ export default function ListPage() {
         <QuoteRequestSuccess
           quotationNumber={submitted.result.quotationNumber}
           whatsappHref={whatsappQuoteUrl(submitted.waRequest)}
+          heading="ORDER REQUEST RECEIVED"
+          body="Our team will review product availability and confirm final pricing, GST and delivery details with you."
           secondaryAction={
             <Link
               href="/products"
@@ -233,17 +290,35 @@ export default function ListPage() {
 
       <form onSubmit={handleSubmit} className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="space-y-8">
+          <Card className="p-5 sm:p-6">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-subtle text-accent-text"><PackagePlus className="size-5" /></span>
+              <div><h2 className="font-display text-lg font-semibold">Add a custom item</h2><p className="mt-1 text-xs text-muted-foreground">For anything not listed in the catalogue. Only the product name and quantity are required.</p></div>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <Input label="Product name" value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="e.g. Heavy-duty door hinge" />
+              <Input label="Preferred brand (optional)" value={customBrand} onChange={(e) => setCustomBrand(e.target.value)} placeholder="e.g. Godrej" />
+              <Input label="Size / dimensions (optional)" value={customSize} onChange={(e) => setCustomSize(e.target.value)} placeholder='e.g. 4 inch, 20 mm' />
+              <div className="grid grid-cols-[1fr_1.4fr] gap-2">
+                <Input label="Quantity" type="number" min="0.001" step="0.001" value={customQty} onChange={(e) => setCustomQty(e.target.value)} />
+                <label className="grid gap-1.5 text-sm font-medium">Unit<select value={customUnit} onChange={(e) => setCustomUnit(e.target.value)} className="h-10 rounded-[--radius-sm] border border-border bg-surface px-3 text-sm">{UNITS.map((u) => <option key={u}>{u}</option>)}</select></label>
+              </div>
+            </div>
+            <Textarea className="mt-3" label="Item instructions (optional)" rows={2} value={customNotes} onChange={(e) => setCustomNotes(e.target.value)} placeholder="Material, colour, use case or any detail that helps us source it" />
+            <Button type="button" variant="outline" className="mt-4" onClick={addCustomItem} disabled={!customName.trim()}><PackagePlus /> Add custom item</Button>
+          </Card>
+
+          <Card className="p-5 sm:p-6">
+            <div className="flex items-start gap-3"><FileText className="mt-0.5 size-5 text-accent-text" /><div><h2 className="font-display text-lg font-semibold">Order by material list</h2><p className="mt-1 text-xs text-muted-foreground">Paste a list from WhatsApp or type it exactly as you received it. We preserve the original text for our team to review.</p></div></div>
+            <Textarea className="mt-4" label="Material list" rows={6} value={materialList} onChange={(e) => setMaterialList(e.target.value)} placeholder={"10 PVC pipes, 1 inch\n20 elbows, half inch\n5 kg screws\n2 Fevicol bottles, 1 litre"} />
+          </Card>
+
           {lines.length > 0 && (
             <Card className="divide-y divide-border p-0">
               {lines.map((line) => (
                 <div key={line.variantId} className="flex flex-wrap items-start gap-4 p-5">
                   <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/products/${line.productSlug}`}
-                      className="font-medium hover:text-accent"
-                    >
-                      {line.productName}
-                    </Link>
+                    {line.isCustom ? <p className="font-medium">{line.productName} <span className="ml-1 rounded bg-accent-subtle px-1.5 py-0.5 text-2xs font-bold text-accent-text">CUSTOM</span></p> : <Link href={`/products/${line.productSlug}`} className="font-medium hover:text-accent">{line.productName}</Link>}
                     {line.variantName && (
                       <p className="mt-0.5 text-sm text-muted-foreground">{line.variantName}</p>
                     )}
@@ -266,6 +341,10 @@ export default function ListPage() {
                         <Trash2 className="size-3.5" aria-hidden />
                         Remove
                       </button>
+                    </div>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-[150px_1fr]">
+                      <label className="grid gap-1 text-2xs font-medium text-muted-foreground">Unit<select value={line.unit} onChange={(e) => update(line.variantId, { unit: e.target.value })} className="h-9 rounded-[--radius-sm] border border-border bg-surface px-2 text-xs text-foreground">{UNITS.map((u) => <option key={u}>{u}</option>)}</select></label>
+                      <label className="grid gap-1 text-2xs font-medium text-muted-foreground">Item note<input value={line.notes ?? ""} onChange={(e) => update(line.variantId, { notes: e.target.value })} placeholder="Size, colour, duty or use" className="h-9 rounded-[--radius-sm] border border-border bg-surface px-3 text-xs text-foreground" /></label>
                     </div>
                   </div>
 
@@ -313,10 +392,14 @@ export default function ListPage() {
           </Card>
 
           <Card className="p-5 sm:p-6">
-            <h2 className="font-display text-lg font-semibold">Delivery address</h2>
+            <h2 className="font-display text-lg font-semibold">Fulfilment</h2>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setFulfilment("DELIVERY")} className={`rounded-xl border p-3 text-left text-sm font-bold ${fulfilment === "DELIVERY" ? "border-accent bg-accent-subtle text-accent-text" : "border-border"}`}>Home / site delivery</button>
+              <button type="button" onClick={() => setFulfilment("PICKUP")} className={`rounded-xl border p-3 text-left text-sm font-bold ${fulfilment === "PICKUP" ? "border-accent bg-accent-subtle text-accent-text" : "border-border"}`}>Store pickup</button>
+            </div>
             <Textarea
               className="mt-4"
-              label="Address"
+              label={fulfilment === "DELIVERY" ? "Delivery address" : "Your address / area"}
               rows={3}
               value={siteAddress}
               onChange={(e) => setSiteAddress(e.target.value)}
@@ -334,6 +417,8 @@ export default function ListPage() {
                 placeholder="122001"
               />
             </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2"><Input label="Landmark (optional)" value={landmark} onChange={(e) => setLandmark(e.target.value)} /><Input label="Preferred delivery time (optional)" value={preferredTime} onChange={(e) => setPreferredTime(e.target.value)} placeholder="e.g. Today after 4 pm" /></div>
+            <Input className="mt-4" label="GSTIN (optional)" value={gstin} onChange={(e) => setGstin(e.target.value)} placeholder="For business quotations" />
             {deliveryCheck.isPending && (
               <p className="mt-2 text-xs text-muted-foreground">Checking delivery…</p>
             )}
@@ -391,12 +476,11 @@ export default function ListPage() {
             )}
 
             <Button type="submit" className="mt-5 w-full" disabled={submitQuote.isPending}>
-              {submitQuote.isPending ? "Submitting…" : "SUBMIT QUOTE REQUEST →"}
+              {submitQuote.isPending ? "Submitting…" : "PLACE ORDER REQUEST →"}
             </Button>
 
             <p className="mt-4 text-2xs text-muted-foreground">
-              Prefer WhatsApp? Fill in the form above and use the fallback link if anything goes
-              wrong — you'll never be left without a way to reach us.
+              Availability, final pricing, GST and delivery charges are confirmed by our store after review. This is an order request, not a paid invoice.
             </p>
           </Card>
         </div>

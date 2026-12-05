@@ -22,6 +22,8 @@ export const SHOP = {
   shortName: "Shree Luxmi",
 
   tagline: "Sanitary, hardware, paints & pipes",
+  /** Primary online service market. Coverage is still checked pincode-by-pincode. */
+  serviceMarket: "Gurugram",
   description:
     "Sanitaryware, pipes and fittings, paints, putty, tile adhesives, water tanks and hardware — trade rates, GST billing, delivered locally.",
 

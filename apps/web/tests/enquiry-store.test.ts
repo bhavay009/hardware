@@ -145,7 +145,7 @@ describe("end to end: list → WhatsApp message", () => {
     expect(message).toContain('1/2" (15 mm)  |  PLB-AST-CPVC-15  |  Qty: 20 piece');
   });
 
-  it("sends to 8826835746 and nowhere else", () => {
+  it("sends to the separately configured WhatsApp destination", () => {
     useEnquiryStore.getState().add(PUTTY, 10);
 
     const url = whatsappQuoteUrl({
@@ -156,8 +156,8 @@ describe("end to end: list → WhatsApp message", () => {
       })),
     });
 
-    expect(url.startsWith("https://wa.me/918826835746?text=")).toBe(true);
-    expect(SHOP.whatsapp).toBe("918826835746");
+    expect(url.startsWith(`https://wa.me/${SHOP.whatsapp}?text=`)).toBe(true);
+    expect(SHOP.whatsapp).toBe("918448619046");
     expect(SHOP.phones[0]).toBe("8826835746");
   });
 

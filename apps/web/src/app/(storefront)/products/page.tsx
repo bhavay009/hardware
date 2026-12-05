@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Loader2, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, Loader2, Plus, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import { EmptyState, Filters, ProductGrid } from "@/components/storefront/catalog";
 import { useProducts } from "@/hooks";
@@ -160,9 +160,14 @@ function ProductsView() {
             <GridSkeleton />
           ) : !data || data.data.length === 0 ? (
             <EmptyState
-              title="No products match those filters"
-              body="Try removing a filter or searching for a different term. Every empty search is logged so the shop can stock what people are asking for."
-              action={<Button onClick={() => router.push("/products")}>Clear filters</Button>}
+              title="Can't find what you're looking for?"
+              body="Add the item to your order anyway. Tell us the name, size, brand or any detail you know and our team will source the closest match."
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button onClick={() => router.push(`/list?custom=${encodeURIComponent(search ?? "")}`)}><Plus /> Add custom item</Button>
+                  <Button variant="outline" onClick={() => router.push("/products")}>Clear filters</Button>
+                </div>
+              }
             />
           ) : (
             <>

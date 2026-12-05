@@ -14,7 +14,9 @@ import {
   Faq,
   HowItWorks,
   Products,
+  QuickMaterialList,
   Reviews,
+  ShopByProfession,
 } from "@/components/landing/sections";
 import { Contact } from "@/components/landing/contact";
 import { Footer } from "@/components/landing/footer";
@@ -41,11 +43,13 @@ export default function LandingPage() {
       </Suspense>
       <main id="main" className="flex-1 pb-14 lg:pb-0">
         <Hero />
-        <WhyChooseUs />
         <Categories />
-        <HowItWorks />
         <Products />
+        <QuickMaterialList />
+        <ShopByProfession />
+        <WhyChooseUs />
         <Brands />
+        <HowItWorks />
         <Reviews />
         <AiSection />
         <BulkOrdersTeaser />

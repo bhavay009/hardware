@@ -77,38 +77,9 @@ interface ImageResponse {
 }
 
 export function AiAssistant() {
-  const [mode, setMode] = useState<Mode>("text");
-
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-5 flex justify-center gap-2" role="tablist" aria-label="Assistant mode">
-        {(
-          [
-            { value: "text", label: "Ask", icon: Sparkles },
-            { value: "voice", label: "Speak", icon: Mic },
-            { value: "image", label: "Photo", icon: Camera },
-          ] as const
-        ).map((m) => (
-          <button
-            key={m.value}
-            role="tab"
-            aria-selected={mode === m.value}
-            onClick={() => setMode(m.value)}
-            className={
-              mode === m.value
-                ? "inline-flex items-center gap-2 rounded-full border border-accent bg-accent-subtle px-4 py-2 text-sm font-medium text-accent"
-                : "inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            }
-          >
-            <m.icon className="size-4" />
-            {m.label}
-          </button>
-        ))}
-      </div>
-
-      {mode === "text" && <TextSearch />}
-      {mode === "voice" && <VoiceOrder />}
-      {mode === "image" && <ImageSearch />}
+      <TextSearch />
     </div>
   );
 }
@@ -116,10 +87,8 @@ export function AiAssistant() {
 /* ── Natural-language search ────────────────────────────────────────────── */
 
 function TextSearch() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
-  const search = useMutation({
-    mutationFn: (q: string) => api.post<AiSearchResponse>("/ai/search", { query: q }),
-  });
 
   const examples = [
     "pipe for kitchen sink",
@@ -128,12 +97,24 @@ function TextSearch() {
     "what do I need to fit a bathroom tap",
   ];
 
+  function searchCatalogue(value: string) {
+    const normalised = value
+      .toLowerCase()
+      .replace(/\bnal\b/g, "tap")
+      .replace(/\bpech\b/g, "screw")
+      .replace(/\bkabza\b/g, "hinge")
+      .replace(/\bpaani ki pipe\b/g, "plumbing pipe")
+      .replace(/\bsariya\b|\bsaria\b/g, "TMT bar")
+      .trim();
+    if (normalised.length >= 2) router.push(`/products?search=${encodeURIComponent(normalised)}`);
+  }
+
   return (
     <div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (query.trim().length >= 2) search.mutate(query.trim());
+          searchCatalogue(query);
         }}
       >
         <div className="relative">
@@ -145,55 +126,24 @@ function TextSearch() {
             aria-label="Describe what you need"
             className="h-14 w-full rounded-full border border-border bg-surface pl-11 pr-28 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-[color-mix(in_oklch,var(--accent)_25%,transparent)]"
           />
-          <Button type="submit" className="absolute right-2 top-2" disabled={search.isPending}>
-            {search.isPending ? <Loader2 className="animate-spin" /> : <Search />}
-            Ask
+          <Button type="submit" className="absolute right-2 top-2">
+            <Search />
+            Search
           </Button>
         </div>
       </form>
 
-      {!search.data && !search.isPending && (
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {examples.map((e) => (
-            <button
-              key={e}
-              type="button"
-              onClick={() => {
-                setQuery(e);
-                search.mutate(e);
-              }}
-              className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-accent"
-            >
-              {e}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {examples.map((example) => (
+          <button key={example} type="button" onClick={() => { setQuery(example); searchCatalogue(example); }} className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-accent">{example}</button>
+        ))}
+      </div>
 
-      <ErrorNote error={search.error} />
-
-      {search.data && (
-        <div className="mt-6">
-          <p className="text-sm text-muted-foreground">{search.data.summary}</p>
-
-          {/* Honest about capability: when embeddings are unavailable the results
-              are keyword-based, and saying so beats quietly being worse. */}
-          {search.data.degraded && search.data.results.length > 0 && (
-            <p className="mt-2 flex items-center gap-1.5 text-2xs text-muted-foreground">
-              <AlertTriangle className="size-3" aria-hidden />
-              Showing keyword matches — semantic search is not enabled for this store.
-            </p>
-          )}
-
-          {search.data.clarification && (
-            <Card className="mt-4 border-accent/40 bg-accent-subtle p-4">
-              <p className="text-sm">{search.data.clarification}</p>
-            </Card>
-          )}
-
-          <ResultList results={search.data.results} />
-        </div>
-      )}
+      <Card className="mt-6 p-5 text-center">
+        <p className="text-sm font-semibold">Search works without a paid AI service</p>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Hindi and Hinglish trade words such as nal, pech, kabza, sariya and paani ki pipe are converted into catalogue terms. If nothing matches, you can add the request as a custom item.</p>
+        <Link href="/list" className="mt-4 inline-block"><Button variant="outline" size="sm">Order by material list</Button></Link>
+      </Card>
     </div>
   );
 }
@@ -285,10 +235,10 @@ function VoiceOrder() {
       <Card className="p-8 text-center">
         <Mic className="mx-auto size-6 text-muted-foreground" />
         <p className="mt-3 text-sm text-muted-foreground">
-          Sign in to order by voice — the draft cart is tied to your account.
+          Voice ordering is available for assisted accounts. You can still build and send an enquiry list without signing in.
         </p>
-        <Link href="/login?next=/assistant" className="mt-4 inline-block">
-          <Button size="sm">Sign in</Button>
+        <Link href="/list" className="mt-4 inline-block">
+          <Button size="sm">Open my list</Button>
         </Link>
       </Card>
     );

@@ -3,14 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Minus, Plus, SlidersHorizontal, X } from "lucide-react";
+import { Minus, Package, Plus, SlidersHorizontal, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Badge } from "@/components/ui";
 import { StaggerItem, Stagger } from "@/components/motion";
 import { useEnquiryStore } from "@/stores/enquiry-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useBrands, useCategories } from "@/hooks";
-import { cn } from "@/lib/utils";
+import { cn, formatPaise } from "@/lib/utils";
 import type { ProductCard as ProductCardType } from "@/lib/types";
 
 /* ── Quantity stepper ────────────────────────────────────────────────────────
@@ -81,7 +81,12 @@ export function ProductCard({
   featured?: boolean;
 }) {
   const add = useEnquiryStore((s) => s.add);
+  const lines = useEnquiryStore((s) => s.lines);
+  const setQuantity = useEnquiryStore((s) => s.setQuantity);
   const openList = useUiStore((s) => s.setCartOpen);
+  const currentLine = product.defaultVariantId
+    ? lines.find((line) => line.variantId === product.defaultVariantId)
+    : undefined;
 
   function addToQuote(e: React.MouseEvent) {
     // The tile itself is a link, so the quick-add must not navigate too.
@@ -104,16 +109,16 @@ export function ProductCard({
     <Link
       href={`/products/${product.slug}`}
       className={cn(
-        "group relative flex h-full flex-col overflow-hidden rounded-[--radius-md] border bg-surface",
+        "group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-white",
         "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-        "hover:-translate-y-0.5 hover:border-border-strong",
-        featured ? "border-t-2 border-t-accent border-x-border border-b-border" : "border-border",
+        "hover:-translate-y-0.5 hover:border-[#cad8c7] hover:shadow-[0_8px_24px_rgba(40,65,40,0.08)]",
+        featured ? "border-[#b7d4b2]" : "border-[#e1e6df]",
       )}
     >
       {/* Image — only rendered once the product actually has a photo; no
           placeholder box for the (currently common) case of no image yet. */}
       {product.image && (
-        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-tint">
+        <div className="relative aspect-square w-full shrink-0 overflow-hidden bg-[#f4f6f2]">
           <Image
             src={product.image.url}
             alt={product.image.altText ?? product.name}
@@ -130,11 +135,22 @@ export function ProductCard({
           )}
         </div>
       )}
+      {!product.image && (
+        <div className="relative grid aspect-square w-full shrink-0 place-items-center overflow-hidden bg-[#f3f6f1]">
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#e8eee5] to-transparent" />
+          <span className="relative grid size-16 place-items-center rounded-2xl bg-white text-[#7f917d] shadow-sm">
+            <Package className="size-8" aria-hidden />
+          </span>
+          <span className="absolute left-2.5 top-2.5 rounded-lg bg-white px-2 py-1 text-[10px] font-extrabold text-[#4c7048] shadow-sm">
+            Local stock
+          </span>
+        </div>
+      )}
 
       {/* Body */}
-      <div className="flex flex-1 flex-col p-3.5">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#778077]">
             {product.category.name}
           </p>
           {!product.inStock && !product.image && (
@@ -144,7 +160,7 @@ export function ProductCard({
           )}
         </div>
 
-        <h3 className="mt-1.5 line-clamp-2 font-display text-sm font-semibold leading-snug text-foreground">
+        <h3 className="mt-1.5 line-clamp-2 min-h-10 text-sm font-extrabold leading-snug text-[#1f2920]">
           {product.name}
         </h3>
 
@@ -158,22 +174,59 @@ export function ProductCard({
           </p>
         )}
 
+        {product.price && (
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="text-base font-black text-[#1d271e]">
+              {formatPaise(product.price.sellingPrice)}
+            </span>
+            {product.price.mrp > product.price.sellingPrice && (
+              <>
+                <span className="text-xs text-muted-foreground line-through">
+                  {formatPaise(product.price.mrp)}
+                </span>
+                <span className="rounded-md bg-[#e9f5e6] px-1.5 py-0.5 text-2xs font-extrabold text-[#397833]">
+                  {Math.round((1 - product.price.sellingPrice / product.price.mrp) * 100)}% off
+                </span>
+              </>
+            )}
+            <span className="w-full text-2xs text-muted-foreground">
+              per {product.price.unit.toLowerCase()}
+            </span>
+          </div>
+        )}
+
         <div className="mt-auto" />
 
-        <button
-          type="button"
-          onClick={addToQuote}
-          disabled={!product.defaultVariantId}
-          aria-label={`Add ${product.name} to quote`}
-          className={cn(
-            "mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[--radius-sm] border border-border-strong",
-            "text-xs font-medium transition-colors duration-200",
-            "hover:border-foreground hover:bg-foreground hover:text-background",
-            "disabled:pointer-events-none disabled:opacity-40",
-          )}
-        >
-          + Add to Quote
-        </button>
+        {!product.price && (
+          <p className="mt-3 text-xs font-bold text-[#657265]">Price on confirmation</p>
+        )}
+
+        {currentLine ? (
+          <div className="mt-3 flex h-10 items-center justify-between rounded-xl bg-[#4f9344] px-1 text-white" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+            <button type="button" aria-label={`Decrease ${product.name}`} className="grid size-8 place-items-center rounded-lg hover:bg-white/15" onClick={() => setQuantity(currentLine.variantId, currentLine.quantity - 1)}>
+              <Minus className="size-4" />
+            </button>
+            <span className="text-sm font-black tabular-nums">{currentLine.quantity}</span>
+            <button type="button" aria-label={`Increase ${product.name}`} className="grid size-8 place-items-center rounded-lg hover:bg-white/15" onClick={() => setQuantity(currentLine.variantId, currentLine.quantity + 1)}>
+              <Plus className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={addToQuote}
+            disabled={!product.defaultVariantId}
+            aria-label={`Add ${product.name} to your list`}
+            className={cn(
+              "mt-3 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#4f9344] bg-white",
+              "text-xs font-extrabold text-[#43813a] transition-colors duration-200",
+              "hover:bg-[#4f9344] hover:text-white",
+              "disabled:pointer-events-none disabled:opacity-40",
+            )}
+          >
+            + Add
+          </button>
+        )}
       </div>
     </Link>
   );

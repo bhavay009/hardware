@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, FileSpreadsheet, Mic, Sparkles } from "lucide-react";
+import { ArrowRight, ClipboardPaste, Droplets, FileSpreadsheet, Hammer, HardHat, Mic, Sparkles, Wrench, Zap } from "lucide-react";
 import { Badge, Button, Card, Eyebrow, Accordion, AccordionItem, buttonVariants } from "@/components/ui";
 import { CountUp, Reveal, Stagger, StaggerItem, TextReveal } from "@/components/motion";
 import { FAQS } from "@/data/landing";
@@ -71,13 +71,13 @@ const STEPS = [
   },
   {
     n: "02",
-    title: "Build Your Quote",
-    body: "Add products and quantities to your quotation.",
+    title: "Add Your Items",
+    body: "Choose the correct size, unit and quantity for your list.",
   },
   {
     n: "03",
-    title: "We Deliver",
-    body: "Receive your quotation and get your order delivered.",
+    title: "Confirm & Deliver",
+    body: "We confirm stock, final amount and your Gurugram delivery slot.",
   },
 ] as const;
 
@@ -117,12 +117,12 @@ export function Categories() {
   const shown = (categories?.data ?? []).filter((c) => c.depth === 0).slice(0, 8);
 
   return (
-    <Section id="categories" className="bg-surface-sunken">
+    <Section id="categories" className="bg-[#f2f5f9] !py-8 sm:!py-10">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <SectionHead
-          eyebrow="What we stock"
-          title="EVERYTHING YOU NEED TO BUILD."
-          body="Browse the full catalogue by category, or ask us for anything you do not see."
+          eyebrow="Shop by category"
+          title="What do you need today?"
+          body="Browse the real catalogue available from our Gurugram-focused store."
         />
         <Reveal delay={0.2}>
           <Link href="/products" className={cn(buttonVariants({ variant: "outline" }))}>
@@ -133,47 +133,33 @@ export function Categories() {
       </div>
 
       {isLoading ? (
-        <div className="mt-14 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-64 animate-pulse border border-border bg-muted" />
+            <div key={i} className="h-36 animate-pulse rounded-[--radius-lg] bg-muted" />
           ))}
         </div>
       ) : shown.length === 0 ? null : (
-        <Stagger
-          className="mt-14 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:auto-rows-[220px]"
-          gap={0.05}
-        >
+        <Stagger className="mt-8 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-8" gap={0.035}>
           {shown.map((c, i) => (
-            <StaggerItem
-              key={c.id}
-              className={cn(i % 5 === 0 && "col-span-2 row-span-2")}
-            >
+            <StaggerItem key={c.id}>
               <Link
                 href={`/products?categoryId=${c.id}`}
-                className="group relative block h-full min-h-[180px] overflow-hidden border border-border bg-surface"
+                className="group block h-full text-center"
               >
-                <div className="absolute inset-0">
+                <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-2xl border border-[#e0e6df] bg-white shadow-[0_2px_8px_rgba(30,45,30,0.04)]">
                   <Image
                     src={categoryImage(c, i)}
                     alt={c.name}
                     fill
-                    sizes="(min-width: 1024px) 25vw, 50vw"
-                    className="object-cover transition-transform duration-700 ease-[--ease-out-expo] group-hover:scale-105"
+                    sizes="(min-width: 1024px) 12vw, (min-width: 640px) 25vw, 33vw"
+                    className="object-cover transition-transform duration-500 ease-[--ease-out-expo] group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
                 </div>
-
-                <div className="relative flex h-full flex-col justify-end gap-1 p-4 sm:p-5">
-                  <p className="font-display text-base font-bold uppercase tracking-tight text-white sm:text-lg">
+                <div className="px-1 pt-2.5">
+                  <p className="line-clamp-2 text-xs font-semibold leading-tight text-foreground sm:text-sm">
                     {c.name}
                   </p>
-                  <p className="hidden text-xs leading-relaxed text-white/75 sm:block">
-                    Everything you need for {c.name.toLowerCase()}.
-                  </p>
-                  <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-white">
-                    Explore
-                    <ArrowUpRight className="size-3.5 transition-transform duration-300 ease-[--ease-out-expo] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </span>
                 </div>
               </Link>
             </StaggerItem>
@@ -187,20 +173,24 @@ export function Categories() {
 /* ── Products preview ──────────────────────────────────────────────────── */
 
 export function Products() {
-  // A teaser strip, not the catalogue — the full grid, filters and sort live
-  // on /products, owned by a different part of the app.
-  const { data, isLoading } = useProducts({ limit: 4, inStock: "true", sort: "newest" });
-  const products = (data?.data ?? []).slice(0, 4);
+  // Both shelves are live catalogue queries. `relevance` uses the backend's
+  // featured + sold-count ordering; no product is labelled a bestseller based
+  // on invented merchandising data.
+  const popularQuery = useProducts({ limit: 6, inStock: "true", sort: "relevance" });
+  const newQuery = useProducts({ limit: 6, inStock: "true", sort: "newest" });
+  const popular = (popularQuery.data?.data ?? []).slice(0, 6);
+  const arrivals = (newQuery.data?.data ?? []).slice(0, 6);
+  const isLoading = popularQuery.isLoading || newQuery.isLoading;
 
-  if (!isLoading && products.length === 0) return null;
+  if (!isLoading && popular.length === 0 && arrivals.length === 0) return null;
 
   return (
-    <Section id="products">
+    <Section id="products" className="bg-[#f2f5f9] !py-10 sm:!py-14">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <SectionHead
-          eyebrow="In stock now"
-          title="Featured products."
-          body="A few of what we carry — the full catalogue is a click away."
+          eyebrow="Available from the shop"
+          title="Popular in Gurugram"
+          body="Real prices and live availability from our catalogue. Delivery timing depends on your pincode."
         />
         <Reveal delay={0.2}>
           <Link href="/products" className={cn(buttonVariants({ variant: "outline" }))}>
@@ -217,15 +207,82 @@ export function Products() {
           ))}
         </div>
       ) : (
-        <Stagger className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" gap={0.06}>
-          {products.map((p) => (
+        <Stagger className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6" gap={0.04}>
+          {popular.map((p) => (
             <StaggerItem key={p.id}>
               <ProductCard product={p} />
             </StaggerItem>
           ))}
         </Stagger>
       )}
+
+      {!isLoading && arrivals.length > 0 && (
+        <div className="mt-16 border-t border-border pt-10">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <Eyebrow>Fresh in the catalogue</Eyebrow>
+              <h3 className="mt-3 font-display text-2xl font-semibold tracking-tight">New arrivals</h3>
+            </div>
+            <Link href="/products?sort=newest" className="text-sm font-medium underline decoration-border-strong underline-offset-4 hover:text-accent-text">
+              See all
+            </Link>
+          </div>
+          <Stagger className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6" gap={0.04}>
+            {arrivals.map((product) => (
+              <StaggerItem key={product.id}>
+                <ProductCard product={product} />
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </div>
+      )}
     </Section>
+  );
+}
+
+/* ── Shop by profession ────────────────────────────────────────────────── */
+
+const PROFESSIONS = [
+  { label: "Plumber", detail: "Pipes, taps & fittings", query: "pipe fitting", icon: Droplets },
+  { label: "Electrician", detail: "Wires, switches & tools", query: "electrical", icon: Zap },
+  { label: "Carpenter", detail: "Fittings, adhesives & tools", query: "furniture fitting", icon: Hammer },
+  { label: "Contractor", detail: "Site essentials & bulk supply", query: "construction", icon: HardHat },
+  { label: "Fabricator", detail: "Fasteners, cutting & safety", query: "fastener", icon: Wrench },
+] as const;
+
+export function ShopByProfession() {
+  return (
+    <Section className="bg-white !py-12 sm:!py-16">
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <SectionHead eyebrow="Built for the trade" title="Shop by profession" body="Start with the work you do—we’ll show the materials that usually go with it." />
+        <Link href="/list" className="text-sm font-bold text-accent-text hover:underline">Have a full list? Send it →</Link>
+      </div>
+      <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-5">
+        {PROFESSIONS.map(({ label, detail, query, icon: Icon }) => (
+          <Link key={label} href={`/products?search=${encodeURIComponent(query)}`} className="group rounded-2xl border border-[#e1e6df] bg-[#f7f9f5] p-4 transition hover:-translate-y-0.5 hover:border-[#bcd2b7] hover:bg-white hover:shadow-[0_12px_30px_rgba(30,55,30,0.08)]">
+            <span className="grid size-10 place-items-center rounded-xl bg-white text-[#4f9344] shadow-sm transition group-hover:bg-[#4f9344] group-hover:text-white"><Icon className="size-5" /></span>
+            <h3 className="mt-4 text-sm font-black text-[#1e281f]">{label}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{detail}</p>
+          </Link>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+export function QuickMaterialList() {
+  return (
+    <section className="bg-[#eaf2e6] py-8 sm:py-10">
+      <div className="container-page">
+        <div className="flex flex-col gap-6 rounded-[1.5rem] bg-[#18251b] px-6 py-7 text-white shadow-[0_20px_50px_rgba(20,35,22,0.15)] sm:flex-row sm:items-center sm:justify-between sm:px-9">
+          <div className="flex items-start gap-4">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#d9ef9d] text-[#18251b]"><ClipboardPaste className="size-6" /></span>
+            <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#c9e89c]">Fastest way to order</p><h2 className="mt-1 text-2xl font-black tracking-tight text-white">Paste your complete material list</h2><p className="mt-2 max-w-xl text-sm text-white/65">Type it, paste it from WhatsApp, or add items that aren’t in the catalogue. We’ll review every line before confirming price and availability.</p></div>
+          </div>
+          <Link href="/list" className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-black text-[#18251b] transition hover:bg-[#d9ef9d]">Order by list <ArrowRight className="size-4" /></Link>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -395,7 +452,7 @@ export function AiSection() {
 
       <Reveal delay={0.2} className="mt-10 text-center">
         <Link href="/assistant" className={cn(buttonVariants({ variant: "accent" }))}>
-          Try the AI assistant
+          Try smart product search
           <ArrowRight className="size-4" />
         </Link>
       </Reveal>

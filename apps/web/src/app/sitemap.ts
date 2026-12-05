@@ -4,7 +4,7 @@ import type { Category, Page, ProductCard } from "@/lib/types";
 
 // TODO: same placeholder domain as app/layout.tsx's metadataBase — update both
 // together once the real domain is registered.
-const SITE_URL = "https://shreeluxmihardware.in";
+const SITE_URL = "https://shreelaxmihardware.shop";
 
 const STATIC_ROUTES = [
   "",

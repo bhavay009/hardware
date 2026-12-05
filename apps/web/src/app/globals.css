@@ -109,7 +109,7 @@
    ========================================================================== */
 
 :root {
-  --background: var(--color-ink-0);
+  --background: #f2f5f9;
   --foreground: var(--color-ink-900);
   --surface: var(--color-ink-0);
   --surface-raised: var(--color-ink-0);
@@ -119,12 +119,12 @@
   --border: var(--color-ink-200);
   --border-strong: var(--color-ink-300);
 
-  --accent: var(--color-clay-500);
-  --accent-hover: var(--color-clay-600);
+  --accent: #4f9344;
+  --accent-hover: #407c37;
   --accent-foreground: var(--color-ink-0);
-  --accent-subtle: var(--color-clay-100);
-  --accent-text: var(--color-clay-600);
-  --ring: var(--color-clay-500);
+  --accent-subtle: #e9f5e6;
+  --accent-text: #397833;
+  --ring: #4f9344;
 
   /* Legacy "second brand colour" slot, kept only so any un-migrated component
      still renders coherently (solid ink, not yellow) rather than breaking. */
@@ -287,6 +287,13 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+@media print {
+  header, nav, footer, [role="dialog"] { display: none !important; }
+  body { background: white !important; color: #111 !important; }
+  main { padding: 0 !important; }
+  button, a[href^="https://wa.me"] { display: none !important; }
 }
 
 /* ==========================================================================

@@ -30,6 +30,11 @@ export interface EnquiryLine {
    *  site does not publish rates, so there is nothing to cache or go stale. */
   unitLabel: string | null;
   quantity: number;
+  /** Customer-entered lines use a generated local id and have no catalogue URL. */
+  isCustom?: boolean;
+  preferredBrand?: string;
+  size?: string;
+  notes?: string;
 }
 
 interface EnquiryState {
@@ -39,6 +44,7 @@ interface EnquiryState {
 
   add: (line: Omit<EnquiryLine, "quantity">, quantity?: number) => void;
   setQuantity: (variantId: string, quantity: number) => void;
+  update: (variantId: string, patch: Partial<Pick<EnquiryLine, "unit" | "preferredBrand" | "size" | "notes">>) => void;
   remove: (variantId: string) => void;
   clear: () => void;
   markReady: () => void;
@@ -73,6 +79,13 @@ export const useEnquiryStore = create<EnquiryState>()(
             quantity <= 0
               ? state.lines.filter((l) => l.variantId !== variantId)
               : state.lines.map((l) => (l.variantId === variantId ? { ...l, quantity } : l)),
+        })),
+
+      update: (variantId, patch) =>
+        set((state) => ({
+          lines: state.lines.map((line) =>
+            line.variantId === variantId ? { ...line, ...patch } : line,
+          ),
         })),
 
       remove: (variantId) =>

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 // TODO: same placeholder domain as app/layout.tsx's metadataBase — update both
 // together once the real domain is registered.
-const SITE_URL = "https://shreeluxmihardware.in";
+const SITE_URL = "https://shreelaxmihardware.shop";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/login"],
+        disallow: ["/admin", "/admin-login", "/login"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

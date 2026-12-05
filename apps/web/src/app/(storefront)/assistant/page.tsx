@@ -2,20 +2,19 @@ import type { Metadata } from "next";
 import { AiAssistant } from "@/components/ai/assistant";
 
 export const metadata: Metadata = {
-  title: "AI assistant",
+  title: "Smart product finder",
   description:
-    "Describe what you need in plain words, speak your order, or photograph an item — and find it in the catalogue.",
+    "Describe what you need in plain words or Hinglish and find it in the catalogue.",
 };
 
 export default function AssistantPage() {
   return (
     <div className="container-page py-12">
       <div className="mx-auto mb-10 max-w-2xl text-center">
-        <h1 className="font-display text-display-sm font-semibold">Ask for it your way</h1>
+        <h1 className="font-display text-display-sm font-semibold">Find hardware in your own words</h1>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-          Describe the job, speak the order the way you would at the counter, or photograph
-          the fitting you need to replace. Everything the assistant proposes is a draft you
-          confirm — nothing is ordered on your behalf.
+          Search in English, Hindi or everyday shop language. You can also paste a complete
+          material list or add an item that is not yet in the catalogue.
         </p>
       </div>
       <AiAssistant />

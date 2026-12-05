@@ -1,206 +1,144 @@
 "use client";
 
+import { type FormEvent, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
-import { ClipboardList, Menu, X } from "lucide-react";
-import { useState } from "react";
-import { buttonVariants } from "@/components/ui";
-import { Wordmark } from "@/components/landing/wordmark";
-import { useEnquiryStore, enquiryItemCount } from "@/stores/enquiry-store";
-import { useUiStore } from "@/stores/ui-store";
+import { useRouter } from "next/navigation";
+import { ChevronDown, ClipboardList, MapPin, Menu, Search, UserRound, X } from "lucide-react";
+import { SHOP } from "@/config/shop";
+import { enquiryItemCount, useEnquiryStore } from "@/stores/enquiry-store";
 import { useAuthStore } from "@/stores/auth-store";
-import { cn } from "@/lib/utils";
+import { Wordmark } from "@/components/landing/wordmark";
 
-const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
-
-/**
- * The one navbar for the whole site — home and every storefront page.
- *
- * Editorial and quiet: a wordmark, four links, and two actions. The old
- * three-tier red/gold header (utility strip, search bar, category
- * mega-menu) is gone — category browsing now lives on its own `/categories`
- * page and product search lives on `/products`, so the header's only job is
- * getting a visitor to the right page or straight to a quote.
- *
- * Transparent at the top of the page, solid once scrolled — the header reads
- * as part of the hero on first paint and becomes a fixed instrument once the
- * page moves.
- */
-
-const NAV_LINKS = [
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/products", label: "Products" },
+const NAV = [
   { href: "/categories", label: "Categories" },
-  { href: "/about", label: "About" },
+  { href: "/products", label: "All products" },
+  { href: "/bulk-orders", label: "Bulk orders" },
+  { href: "/delivery", label: "Delivery" },
 ] as const;
 
+/** Housie-inspired quick-commerce header, retaining this shop's identity. */
 export function SiteHeader() {
-  const [scrolled, setScrolled] = useState(false);
+  const router = useRouter();
+  const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const { scrollY } = useScroll();
-  useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 8));
+  const lines = useEnquiryStore((state) => state.lines);
+  const ready = useEnquiryStore((state) => state.ready);
+  const isAuthed = useAuthStore((state) => state.accessToken !== null);
+  const count = ready ? enquiryItemCount(lines) : 0;
 
-  const setListOpen = useUiStore((s) => s.setCartOpen);
-  const lines = useEnquiryStore((s) => s.lines);
-  const listReady = useEnquiryStore((s) => s.ready);
-  const itemCount = listReady ? enquiryItemCount(lines) : 0;
-  const isAuthed = useAuthStore((s) => s.accessToken !== null);
-
-  function openList() {
-    setMenuOpen(false);
-    setListOpen(true);
+  function search(event: FormEvent) {
+    event.preventDefault();
+    const value = query.trim();
+    if (value) router.push(`/products?search=${encodeURIComponent(value)}`);
   }
 
   return (
-    <>
-      <header
-        className={cn(
-          "sticky top-0 z-40 border-b transition-colors duration-300",
-          scrolled ? "border-border bg-background" : "border-transparent bg-transparent",
-        )}
-      >
-        <div className="container-page flex h-16 items-center justify-between gap-4 lg:h-20">
+    <header className="sticky top-0 z-40 border-b border-[#e4e8e0] bg-white/95 shadow-[0_2px_18px_rgba(20,30,20,0.06)] backdrop-blur-xl">
+      <div className="bg-[#142019] px-4 py-2 text-center text-[11px] font-bold uppercase tracking-[0.08em] text-white sm:text-xs">
+        <span className="text-[#d9ef9d]">Built for Gurugram.</span> Quality materials · fair prices · dependable delivery
+      </div>
+
+      <div className="container-page">
+        <div className="flex h-[72px] items-center gap-3 lg:h-[78px] lg:gap-6">
           <Link href="/" aria-label="Home" className="shrink-0">
             <Wordmark />
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
-            {NAV_LINKS.map((l) => (
+          <Link
+            href="/delivery"
+            className="hidden min-w-[180px] items-center gap-2 border-l border-[#e7e9e4] pl-5 lg:flex"
+          >
+            <MapPin className="size-5 shrink-0 text-[#4f8f42]" aria-hidden />
+            <span className="min-w-0">
+              <span className="block text-[11px] font-medium text-[#737a70]">Delivering in</span>
+              <span className="flex items-center gap-1 text-sm font-extrabold text-[#172018]">
+                Gurugram <ChevronDown className="size-3.5" />
+              </span>
+            </span>
+          </Link>
+
+          <form onSubmit={search} role="search" className="hidden min-w-0 flex-1 md:block">
+            <label className="flex h-12 items-center gap-3 rounded-xl border border-[#dfe4dd] bg-[#f5f7f3] px-4 focus-within:border-[#4f8f42] focus-within:bg-white">
+              <Search className="size-5 shrink-0 text-[#5d665d]" aria-hidden />
+              <span className="sr-only">Search products</span>
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder='Search for "tap", "pipe", "drill machine"...'
+                className="min-w-0 flex-1 bg-transparent text-sm font-medium text-[#172018] outline-none placeholder:text-[#818881]"
+              />
+            </label>
+          </form>
+
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            {isAuthed && (
               <Link
-                key={l.href}
-                href={l.href}
-                className="rounded-[--radius-sm] px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                href="/admin"
+                className="hidden h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-[#263128] hover:bg-[#f1f4ef] sm:flex"
               >
-                {l.label}
+                <UserRound className="size-5" />
+                Account
               </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-4 lg:flex">
-              <Link
-                href={isAuthed ? "/admin" : "/login"}
-                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {isAuthed ? "Dashboard" : "Login"}
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => setListOpen(true)}
-                className="relative grid size-10 place-items-center rounded-[--radius-sm] border border-border text-foreground transition-colors hover:bg-muted"
-                aria-label={`Your list, ${itemCount} ${itemCount === 1 ? "item" : "items"}`}
-              >
-                <ClipboardList className="size-4" aria-hidden />
-                {itemCount > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-foreground px-1 text-[0.625rem] font-semibold text-background tabular-nums">
-                    {itemCount}
-                  </span>
-                )}
-              </button>
-
-              <Link href="/list" className={buttonVariants({ variant: "primary", size: "sm" })}>
-                Request Quote →
-              </Link>
-            </div>
-
+            )}
+            <Link
+              href="/list"
+              className="relative flex h-11 items-center gap-2 rounded-xl bg-[#17251b] px-3.5 text-sm font-extrabold text-white shadow-[0_6px_18px_rgba(23,37,27,0.16)] transition hover:-translate-y-0.5 hover:bg-[#4f9344]"
+            >
+              <ClipboardList className="size-5" />
+              <span className="hidden sm:inline">My list</span>
+              {count > 0 && (
+                <span className="grid min-w-5 place-items-center rounded-full bg-white px-1 text-[10px] font-black text-[#387431]">
+                  {count}
+                </span>
+              )}
+            </Link>
             <button
               type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-expanded={menuOpen}
-              aria-controls="mobile-menu"
-              className="flex items-center gap-1.5 rounded-[--radius-sm] border border-border px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition-colors hover:bg-muted lg:hidden"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              className="grid size-11 place-items-center rounded-xl text-[#263128] hover:bg-[#f1f4ef] lg:hidden"
             >
-              Menu
-              <Menu className="size-4" aria-hidden />
+              {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
           </div>
         </div>
-      </header>
 
-      <AnimatePresence>
-        {menuOpen && (
-          <>
-            <motion.div
-              className="fixed inset-0 z-50 bg-foreground/20 lg:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              onClick={() => setMenuOpen(false)}
-              aria-hidden
+        <form onSubmit={search} role="search" className="pb-3 md:hidden">
+          <label className="flex h-11 items-center gap-2.5 rounded-xl border border-[#dfe4dd] bg-[#f5f7f3] px-3.5 focus-within:border-[#4f8f42]">
+            <Search className="size-4.5 text-[#5d665d]" />
+            <span className="sr-only">Search products</span>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search products, brands and sizes"
+              className="min-w-0 flex-1 bg-transparent text-sm font-medium text-[#172018] outline-none placeholder:text-[#818881]"
             />
+          </label>
+        </form>
 
-            <motion.div
-              id="mobile-menu"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Menu"
-              className="fixed inset-x-0 top-0 z-50 flex max-h-dvh flex-col overflow-y-auto bg-background lg:hidden"
-              initial={{ y: "-100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "-100%" }}
-              transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
-            >
-              <div className="container-page flex h-16 items-center justify-between">
-                <Wordmark />
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen(false)}
-                  aria-label="Close menu"
-                  className="grid size-10 place-items-center rounded-[--radius-sm] border border-border transition-colors hover:bg-muted"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
+        <nav className="hidden h-10 items-center gap-7 border-t border-[#edf0eb] text-xs font-bold text-[#4d574e] lg:flex">
+          {NAV.map((item) => (
+            <Link key={item.href} href={item.href} className="hover:text-[#4f8f42]">
+              {item.label}
+            </Link>
+          ))}
+        </nav>
 
-              <nav aria-label="Mobile" className="container-page flex-1 pb-10 pt-4">
-                <ul className="divide-y divide-border border-y border-border">
-                  {NAV_LINKS.map((l) => (
-                    <li key={l.href}>
-                      <Link
-                        href={l.href}
-                        onClick={() => setMenuOpen(false)}
-                        className="block py-5 font-display text-2xl font-medium tracking-tight transition-colors hover:text-accent"
-                      >
-                        {l.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-8 grid gap-3">
-                  <Link
-                    href="/list"
-                    onClick={() => setMenuOpen(false)}
-                    className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
-                  >
-                    Request Quote →
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={openList}
-                    className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}
-                  >
-                    <ClipboardList aria-hidden />
-                    Your list{itemCount > 0 ? ` (${itemCount})` : ""}
-                  </button>
-                  <Link
-                    href={isAuthed ? "/admin" : "/login"}
-                    onClick={() => setMenuOpen(false)}
-                    className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "w-full")}
-                  >
-                    {isAuthed ? "Dashboard" : "Login"}
-                  </Link>
-                </div>
-              </nav>
-            </motion.div>
-          </>
+        {menuOpen && (
+          <nav className="grid gap-1 border-t border-[#edf0eb] py-3 lg:hidden">
+            <Link href="/delivery" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-3 text-sm font-bold hover:bg-[#f3f6f1]">
+              <MapPin className="size-4 text-[#4f8f42]" /> Delivering in Gurugram
+            </Link>
+            {NAV.map((item) => (
+              <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-bold hover:bg-[#f3f6f1]">
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         )}
-      </AnimatePresence>
-    </>
+      </div>
+    </header>
   );
 }
 
-/** Back-compat alias — existing layouts import `StoreHeader`. */
 export const StoreHeader = SiteHeader;

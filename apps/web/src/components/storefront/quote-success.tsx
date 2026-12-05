@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, MessageCircle } from "lucide-react";
+import { CheckCircle2, MessageCircle, Printer } from "lucide-react";
 import { buttonVariants } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -50,8 +50,16 @@ export function QuoteRequestSuccess({
         )}
       >
         <MessageCircle aria-hidden />
-        WhatsApp Us →
+        Complete on WhatsApp →
       </a>
+
+      <p className="mt-3 max-w-sm text-xs leading-relaxed text-muted-foreground">
+        Your request is already saved. WhatsApp will open with the order summary; press Send there to complete the handoff.
+      </p>
+
+      <button type="button" onClick={() => window.print()} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+        <Printer className="size-4" /> Save or print order request
+      </button>
 
       {secondaryAction}
     </div>

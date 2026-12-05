@@ -48,7 +48,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!isReady) return;
     if (!user) {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      router.replace(`/admin-login?next=${encodeURIComponent(pathname)}`);
       return;
     }
     // A customer who bookmarks /admin should land somewhere useful rather than

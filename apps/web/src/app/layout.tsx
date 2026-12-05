@@ -31,7 +31,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   // TODO: set this to the real domain once it is registered. It only affects
   // how absolute URLs are built for social previews, not how the site renders.
-  metadataBase: new URL("https://shreeluxmihardware.in"),
+  metadataBase: new URL("https://shreelaxmihardware.shop"),
   title: {
     default: `${SHOP.name} — ${SHOP.tagline}`,
     template: `%s · ${SHOP.shortName}`,

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2, MessageCircle, Send, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { api } from "@/lib/api-client";
 import { userMessage } from "@/lib/api-error";
 
 /**
@@ -37,8 +36,15 @@ export function ChatWidget() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const send = useMutation({
-    mutationFn: (message: string) =>
-      api.post<{ reply: string }>("/ai/chat", { message, history: turns.slice(-8) }),
+    mutationFn: async (message: string) => {
+      const text = message.toLowerCase();
+      let reply = "Search the catalogue using the bar above, or open My list to add a custom item. Our store confirms availability and final pricing before fulfilment.";
+      if (/deliver|delivery|site|pincode/.test(text)) reply = "We arrange local delivery and store pickup. Add your address and preferred time when you place the order request; the store will confirm the delivery charge and timing.";
+      else if (/price|rate|cost|kitna/.test(text)) reply = "Prices are confirmed after the store reviews the exact brand, size, quantity and availability. Build your list and send one complete order request for the final rate.";
+      else if (/cement|pipe|tap|nal|screw|pech|hinge|kabza|tool|paint/.test(text)) reply = "That sounds like a catalogue search. Use the product search for matching items. If the exact item is missing, add it as a custom item in My list with the size and preferred brand.";
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      return { reply };
+    },
     onSuccess: (res) => setTurns((t) => [...t, { role: "assistant", content: res.reply }]),
   });
 

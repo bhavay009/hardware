@@ -144,14 +144,6 @@ export function SiteFooter() {
             © {new Date().getFullYear()} {SHOP.name}. All rights reserved.
           </p>
 
-          {/* Deliberately small and last: this is the shop's own way in to
-              the admin, not something a customer ever needs. */}
-          <a
-            href="/login"
-            className="font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground/60 transition-colors hover:text-accent"
-          >
-            Staff
-          </a>
         </div>
       </div>
     </footer>
