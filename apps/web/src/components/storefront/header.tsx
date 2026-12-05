@@ -34,12 +34,12 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#e4e8e0] bg-white/95 shadow-[0_2px_18px_rgba(20,30,20,0.06)] backdrop-blur-xl">
-      <div className="bg-[#142019] px-4 py-2 text-center text-[11px] font-bold uppercase tracking-[0.08em] text-white sm:text-xs">
+      <div className="hidden bg-[#142019] px-4 py-2 text-center text-[11px] font-bold uppercase tracking-[0.08em] text-white sm:block sm:text-xs">
         <span className="text-[#d9ef9d]">Built for Gurugram.</span> Quality materials · fair prices · dependable delivery
       </div>
 
       <div className="container-page">
-        <div className="flex h-[72px] items-center gap-3 lg:h-[78px] lg:gap-6">
+        <div className="flex h-[64px] items-center gap-3 lg:h-[78px] lg:gap-6">
           <Link href="/" aria-label="Home" className="shrink-0">
             <Wordmark />
           </Link>
@@ -82,7 +82,7 @@ export function SiteHeader() {
             )}
             <Link
               href="/list"
-              className="relative flex h-11 items-center gap-2 rounded-xl bg-[#17251b] px-3.5 text-sm font-extrabold text-white shadow-[0_6px_18px_rgba(23,37,27,0.16)] transition hover:-translate-y-0.5 hover:bg-[#4f9344]"
+              className="relative hidden h-11 items-center gap-2 rounded-xl bg-[#17251b] px-3.5 text-sm font-extrabold text-white shadow-[0_6px_18px_rgba(23,37,27,0.16)] transition hover:-translate-y-0.5 hover:bg-[#4f9344] sm:flex"
             >
               <ClipboardList className="size-5" />
               <span className="hidden sm:inline">My list</span>

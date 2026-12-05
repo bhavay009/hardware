@@ -45,9 +45,9 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border bg-background">
-      <div className="container-page py-16 sm:py-20">
+      <div className="container-page py-10 sm:py-20">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
-          <div>
+          <div className="hidden sm:block">
             <Wordmark />
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-muted-foreground">
               {SHOP.tagline}
@@ -90,7 +90,7 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <div>
+          <div className="hidden sm:block">
             <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted-foreground">
               Shop
             </p>

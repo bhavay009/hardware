@@ -46,15 +46,19 @@ export default function LandingPage() {
         <Categories />
         <Products />
         <QuickMaterialList />
-        <ShopByProfession />
+        <div className="hidden sm:contents">
+          <ShopByProfession />
+        </div>
         <WhyChooseUs />
-        <Brands />
-        <HowItWorks />
-        <Reviews />
-        <AiSection />
-        <BulkOrdersTeaser />
-        <Faq />
-        <Contact />
+        <div className="hidden sm:contents">
+          <Brands />
+          <HowItWorks />
+          <Reviews />
+          <AiSection />
+          <BulkOrdersTeaser />
+          <Faq />
+          <Contact />
+        </div>
       </main>
       <Footer />
       <EnquiryDrawer />

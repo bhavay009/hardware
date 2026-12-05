@@ -35,21 +35,21 @@ const ITEMS = [
 
 export function WhyChooseUs() {
   return (
-    <section className="border-b border-border bg-background py-20 sm:py-28">
+    <section className="border-b border-border bg-background py-12 sm:py-28">
       <div className="container-page">
         <Reveal>
           <Eyebrow>Why Choose Us</Eyebrow>
         </Reveal>
 
-        <Stagger className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4" gap={0.08}>
+        <Stagger className="mt-7 grid grid-cols-2 gap-x-5 gap-y-7 sm:mt-12 sm:gap-x-8 sm:gap-y-12 lg:grid-cols-4" gap={0.08}>
           {ITEMS.map((item) => (
             <StaggerItem key={item.n}>
-              <div className="border-t border-border pt-6">
+              <div className="border-t border-border pt-4 sm:pt-6">
                 <p className="font-mono text-2xs text-muted-foreground">{item.n}</p>
                 <p className="mt-3 font-display text-lg font-semibold tracking-tight sm:text-xl">
                   {item.title}
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground sm:mt-2 sm:text-sm">{item.body}</p>
               </div>
             </StaggerItem>
           ))}

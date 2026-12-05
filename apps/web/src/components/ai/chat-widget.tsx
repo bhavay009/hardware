@@ -67,7 +67,7 @@ export function ChatWidget() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Close assistant" : "Open assistant"}
         aria-expanded={open}
-        className="fixed bottom-5 right-5 z-40 grid size-13 place-items-center rounded-full bg-accent text-accent-foreground shadow-[var(--shadow-ember)] transition-transform hover:scale-105"
+        className="fixed bottom-5 right-5 z-40 hidden size-13 place-items-center rounded-full bg-accent text-accent-foreground shadow-[var(--shadow-ember)] transition-transform hover:scale-105 lg:grid"
       >
         {open ? <X className="size-5" /> : <MessageCircle className="size-5" />}
       </button>

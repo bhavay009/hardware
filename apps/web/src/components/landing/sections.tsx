@@ -24,7 +24,7 @@ function Section({
   className?: string;
 }) {
   return (
-    <section id={id} className={cn("scroll-mt-24 py-20 sm:py-28", className)}>
+    <section id={id} className={cn("scroll-mt-24 py-12 sm:py-28", className)}>
       <div className="container-page">{children}</div>
     </section>
   );
@@ -122,7 +122,6 @@ export function Categories() {
         <SectionHead
           eyebrow="Shop by category"
           title="What do you need today?"
-          body="Browse the real catalogue available from our Gurugram-focused store."
         />
         <Reveal delay={0.2}>
           <Link href="/products" className={cn(buttonVariants({ variant: "outline" }))}>
@@ -139,7 +138,7 @@ export function Categories() {
           ))}
         </div>
       ) : shown.length === 0 ? null : (
-        <Stagger className="mt-8 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-8" gap={0.035}>
+        <Stagger className="mt-6 grid auto-cols-[31%] grid-flow-col gap-3 overflow-x-auto pb-2 sm:mt-8 sm:grid-cols-4 sm:grid-flow-row sm:overflow-visible sm:pb-0 lg:grid-cols-8" gap={0.035}>
           {shown.map((c, i) => (
             <StaggerItem key={c.id}>
               <Link
@@ -190,7 +189,7 @@ export function Products() {
         <SectionHead
           eyebrow="Available from the shop"
           title="Popular in Gurugram"
-          body="Real prices and live availability from our catalogue. Delivery timing depends on your pincode."
+          body="Browse live products and add what you need to your list."
         />
         <Reveal delay={0.2}>
           <Link href="/products" className={cn(buttonVariants({ variant: "outline" }))}>
@@ -208,8 +207,8 @@ export function Products() {
         </div>
       ) : (
         <Stagger className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6" gap={0.04}>
-          {popular.map((p) => (
-            <StaggerItem key={p.id}>
+          {popular.map((p, index) => (
+            <StaggerItem key={p.id} className={index > 3 ? "hidden sm:block" : undefined}>
               <ProductCard product={p} />
             </StaggerItem>
           ))}
@@ -217,7 +216,7 @@ export function Products() {
       )}
 
       {!isLoading && arrivals.length > 0 && (
-        <div className="mt-16 border-t border-border pt-10">
+        <div className="mt-16 hidden border-t border-border pt-10 sm:block">
           <div className="flex items-center justify-between gap-4">
             <div>
               <Eyebrow>Fresh in the catalogue</Eyebrow>
@@ -272,12 +271,12 @@ export function ShopByProfession() {
 
 export function QuickMaterialList() {
   return (
-    <section className="bg-[#eaf2e6] py-8 sm:py-10">
+    <section className="bg-[#eaf2e6] py-5 sm:py-10">
       <div className="container-page">
-        <div className="flex flex-col gap-6 rounded-[1.5rem] bg-[#18251b] px-6 py-7 text-white shadow-[0_20px_50px_rgba(20,35,22,0.15)] sm:flex-row sm:items-center sm:justify-between sm:px-9">
+        <div className="flex flex-col gap-5 rounded-[1.25rem] bg-[#18251b] px-5 py-6 text-white shadow-[0_16px_36px_rgba(20,35,22,0.14)] sm:flex-row sm:items-center sm:justify-between sm:px-9 sm:py-7">
           <div className="flex items-start gap-4">
-            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#d9ef9d] text-[#18251b]"><ClipboardPaste className="size-6" /></span>
-            <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#c9e89c]">Fastest way to order</p><h2 className="mt-1 text-2xl font-black tracking-tight text-white">Paste your complete material list</h2><p className="mt-2 max-w-xl text-sm text-white/65">Type it, paste it from WhatsApp, or add items that aren’t in the catalogue. We’ll review every line before confirming price and availability.</p></div>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#d9ef9d] text-[#18251b] sm:size-12 sm:rounded-2xl"><ClipboardPaste className="size-5 sm:size-6" /></span>
+            <div><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9e89c] sm:text-xs">Fastest way to order</p><h2 className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">Paste your material list</h2><p className="mt-2 text-sm text-white/65 sm:max-w-xl">Add catalogue items or type anything missing. We confirm price and stock.</p></div>
           </div>
           <Link href="/list" className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-black text-[#18251b] transition hover:bg-[#d9ef9d]">Order by list <ArrowRight className="size-4" /></Link>
         </div>
