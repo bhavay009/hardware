@@ -5,16 +5,10 @@ import { ClipboardList, FileText, PackagePlus, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Card, Input, Textarea } from "@/components/ui";
 import { QuantityStepper } from "@/components/storefront/catalog";
-import { DeliveryResult } from "@/components/storefront/delivery-result";
-import { QuoteRequestSuccess } from "@/components/storefront/quote-success";
 import { useEnquiryStore, enquiryItemCount } from "@/stores/enquiry-store";
-import { useCheckDelivery, useSubmitQuoteRequest } from "@/hooks";
 import { enquiryReference, whatsappQuoteUrl, type QuoteRequest } from "@/lib/quote";
-import { userMessage } from "@/lib/api-error";
 import { SHOP } from "@/config/shop";
-import type { QuoteRequestInput, QuoteRequestResult } from "@/lib/types";
 
-const PINCODE_RE = /^[1-9][0-9]{5}$/;
 const UNITS = ["PIECE", "PACKET", "BOX", "KILOGRAM", "GRAM", "METRE", "FOOT", "LITRE", "ROLL", "SET", "BUNDLE", "BAG"];
 
 /**
@@ -47,7 +41,6 @@ export default function ListPage() {
   const [leadPhone, setLeadPhone] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [siteAddress, setSiteAddress] = useState("");
-  const [pincode, setPincode] = useState("");
   const [notes, setNotes] = useState("");
   const [fulfilment, setFulfilment] = useState<"DELIVERY" | "PICKUP">("DELIVERY");
   const [landmark, setLandmark] = useState("");
@@ -63,14 +56,6 @@ export default function ListPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const [reference] = useState(() => enquiryReference());
-  const [submitted, setSubmitted] = useState<{
-    result: QuoteRequestResult;
-    waRequest: QuoteRequest;
-  } | null>(null);
-
-  const deliveryCheck = useCheckDelivery();
-  const submitQuote = useSubmitQuoteRequest();
-
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("custom");
     if (requested) {
@@ -99,22 +84,12 @@ export default function ListPage() {
     setCustomName(""); setCustomQty("1"); setCustomBrand(""); setCustomSize(""); setCustomNotes("");
   }
 
-  function onPincodeBlur() {
-    const trimmed = pincode.trim();
-    if (PINCODE_RE.test(trimmed)) {
-      deliveryCheck.mutate(trimmed);
-    } else {
-      deliveryCheck.reset();
-    }
-  }
-
   function buildWaRequest(referenceOverride?: string): QuoteRequest {
     const contactNote = [
       leadName.trim() && `Name: ${leadName.trim()}`,
       leadPhone.trim() && `Phone: ${leadPhone.trim()}`,
       leadEmail.trim() && `Email: ${leadEmail.trim()}`,
-      siteAddress.trim() &&
-        `Delivery address: ${siteAddress.trim()}${pincode.trim() ? `, ${pincode.trim()}` : ""}`,
+      siteAddress.trim() && `Delivery address: ${siteAddress.trim()}`,
       `Fulfilment: ${fulfilment === "DELIVERY" ? "Home / site delivery" : "Store pickup"}`,
       landmark.trim() && `Landmark: ${landmark.trim()}`,
       preferredTime.trim() && `Preferred time: ${preferredTime.trim()}`,
@@ -152,45 +127,9 @@ export default function ListPage() {
       return;
     }
 
-    const items: QuoteRequestInput["items"] =
-      lines.length > 0
-        ? lines.map((l) => ({
-            ...(!l.isCustom ? { variantId: l.variantId } : {}),
-            description: l.variantName ? `${l.productName} — ${l.variantName}` : l.productName,
-            ...(l.notes || l.size || l.preferredBrand ? { description: `${l.productName}${l.size ? ` — Size: ${l.size}` : ""}${l.preferredBrand ? ` — Brand: ${l.preferredBrand}` : ""}${l.notes ? ` — Note: ${l.notes}` : ""}` } : {}),
-            quantity: l.quantity,
-            unit: l.unit,
-          }))
-        : [{ description: notes.trim(), quantity: 1 }];
-
-    const input: QuoteRequestInput = {
-      leadName: leadName.trim(),
-      leadPhone: leadPhone.trim(),
-      leadEmail: leadEmail.trim() || undefined,
-      siteAddress: siteAddress.trim(),
-      pincode: pincode.trim() || undefined,
-      notes: [
-        `Fulfilment: ${fulfilment === "DELIVERY" ? "Home / site delivery" : "Store pickup"}`,
-        landmark.trim() && `Landmark: ${landmark.trim()}`,
-        preferredTime.trim() && `Preferred time: ${preferredTime.trim()}`,
-        gstin.trim() && `GSTIN: ${gstin.trim().toUpperCase()}`,
-        notes.trim(),
-        materialList.trim() && `Original material list:\n${materialList.trim()}`,
-      ].filter(Boolean).join("\n") || undefined,
-      items,
-    };
-
-    // Snapshot before submit: on success the enquiry store is cleared, and the
-    // success view still needs the same items/details for the WhatsApp link.
     const waRequest = buildWaRequest();
-
-    try {
-      const result = await submitQuote.mutateAsync(input);
-      setSubmitted({ result, waRequest: { ...waRequest, reference: result.quotationNumber } });
-      clear(); // only after success — a failed request must not lose the list
-    } catch {
-      // Surfaced below via submitQuote.isError; the form and list stay intact.
-    }
+    window.open(whatsappQuoteUrl(waRequest), "_blank", "noopener,noreferrer");
+    clear();
   }
 
   if (!mounted || !ready) {
@@ -198,27 +137,6 @@ export default function ListPage() {
       <div className="container-page py-16">
         <div className="h-8 w-48 animate-pulse rounded bg-muted" />
         <div className="mt-6 h-64 animate-pulse rounded-[--radius-lg] bg-muted" />
-      </div>
-    );
-  }
-
-  if (submitted) {
-    return (
-      <div className="container-page py-16 sm:py-24">
-        <QuoteRequestSuccess
-          quotationNumber={submitted.result.quotationNumber}
-          whatsappHref={whatsappQuoteUrl(submitted.waRequest)}
-          heading="ORDER REQUEST RECEIVED"
-          body="Our team will review product availability and confirm final pricing, GST and delivery details with you."
-          secondaryAction={
-            <Link
-              href="/products"
-              className="mt-6 text-sm text-muted-foreground underline-offset-4 hover:text-accent hover:underline"
-            >
-              Continue browsing
-            </Link>
-          }
-        />
       </div>
     );
   }
@@ -406,32 +324,8 @@ export default function ListPage() {
               placeholder="Site name, house/shop no., street, area…"
               required
             />
-            <div className="mt-4 max-w-xs">
-              <Input
-                label="Pincode (optional)"
-                inputMode="numeric"
-                maxLength={6}
-                value={pincode}
-                onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
-                onBlur={onPincodeBlur}
-                placeholder="122001"
-              />
-            </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2"><Input label="Landmark (optional)" value={landmark} onChange={(e) => setLandmark(e.target.value)} /><Input label="Preferred delivery time (optional)" value={preferredTime} onChange={(e) => setPreferredTime(e.target.value)} placeholder="e.g. Today after 4 pm" /></div>
             <Input className="mt-4" label="GSTIN (optional)" value={gstin} onChange={(e) => setGstin(e.target.value)} placeholder="For business quotations" />
-            {deliveryCheck.isPending && (
-              <p className="mt-2 text-xs text-muted-foreground">Checking delivery…</p>
-            )}
-            {deliveryCheck.isError && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                Couldn't check delivery right now — we'll still review your request.
-              </p>
-            )}
-            {deliveryCheck.isSuccess && deliveryCheck.data && (
-              <div className="mt-3">
-                <DeliveryResult result={deliveryCheck.data} />
-              </div>
-            )}
           </Card>
 
           <Card className="p-5 sm:p-6">
@@ -461,22 +355,8 @@ export default function ListPage() {
               </p>
             )}
 
-            {submitQuote.isError && (
-              <div className="mt-4 rounded-[--radius-sm] border border-[--color-danger]/30 bg-[color-mix(in_oklch,var(--color-danger)_8%,transparent)] px-3.5 py-3 text-sm text-[--color-danger]">
-                <p>{userMessage(submitQuote.error)}</p>
-                <a
-                  href={whatsappQuoteUrl(buildWaRequest())}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-block font-medium underline underline-offset-4"
-                >
-                  WhatsApp us instead →
-                </a>
-              </div>
-            )}
-
-            <Button type="submit" className="mt-5 w-full" disabled={submitQuote.isPending}>
-              {submitQuote.isPending ? "Submitting…" : "PLACE ORDER REQUEST →"}
+            <Button type="submit" className="mt-5 w-full">
+              SEND ORDER ON WHATSAPP
             </Button>
 
             <p className="mt-4 text-2xs text-muted-foreground">

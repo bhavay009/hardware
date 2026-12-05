@@ -23,6 +23,7 @@ import type {
   QuoteRequestResult,
   Testimonial,
 } from "@/lib/types";
+import { FALLBACK_BRANDS, FALLBACK_CATEGORIES, fallbackProducts } from "@/data/fallback-catalog";
 
 /**
  * Query keys are declared in one place and always structured
@@ -52,7 +53,13 @@ export function useProducts(params: Record<string, string | number | undefined>)
 
   return useQuery({
     queryKey: qk.products(params),
-    queryFn: () => api.get<Page<ProductCard>>(`/catalog/products?${qs.toString()}`),
+    queryFn: async () => {
+      try {
+        return await api.get<Page<ProductCard>>(`/catalog/products?${qs.toString()}`);
+      } catch {
+        return fallbackProducts(params);
+      }
+    },
     // Keeps the previous page rendered while the next one loads, so changing a
     // filter dims the grid instead of collapsing it to a spinner.
     placeholderData: (prev) => prev,
@@ -62,7 +69,13 @@ export function useProducts(params: Record<string, string | number | undefined>)
 export function useCategories() {
   return useQuery({
     queryKey: qk.categories,
-    queryFn: () => api.get<{ data: Category[] }>("/catalog/categories"),
+    queryFn: async () => {
+      try {
+        return await api.get<{ data: Category[] }>("/catalog/categories");
+      } catch {
+        return { data: FALLBACK_CATEGORIES };
+      }
+    },
     staleTime: 10 * 60_000, // categories change rarely
   });
 }
@@ -70,7 +83,13 @@ export function useCategories() {
 export function useBrands() {
   return useQuery({
     queryKey: qk.brands,
-    queryFn: () => api.get<{ data: Brand[] }>("/catalog/brands"),
+    queryFn: async () => {
+      try {
+        return await api.get<{ data: Brand[] }>("/catalog/brands");
+      } catch {
+        return { data: FALLBACK_BRANDS };
+      }
+    },
     staleTime: 10 * 60_000,
   });
 }

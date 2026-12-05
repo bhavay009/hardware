@@ -15,7 +15,11 @@
 
 import { ApiError, type ApiErrorBody } from "./api-error";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+// A production build may be deployed before the optional Railway API. In that
+// case, use a same-origin path so catalogue hooks can cleanly fall back to the
+// built-in storefront data instead of trying to contact the visitor's own
+// `localhost` (which can never be our server).
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api/v1";
 
 /**
  * Tenant resolution.

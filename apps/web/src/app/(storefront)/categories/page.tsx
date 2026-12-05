@@ -5,6 +5,7 @@ import { ArrowUpRight, LayoutGrid } from "lucide-react";
 import { serverFetch } from "@/lib/api-client";
 import { categoryImage } from "@/lib/category-image";
 import type { Category } from "@/lib/types";
+import { FALLBACK_CATEGORIES } from "@/data/fallback-catalog";
 
 /**
  * Server Component.
@@ -33,7 +34,7 @@ async function getCategories(): Promise<Category[]> {
   } catch {
     // Non-fatal: the page still renders, just with an empty state and a way
     // to reach the full catalogue instead.
-    return [];
+    return FALLBACK_CATEGORIES;
   }
 }
 

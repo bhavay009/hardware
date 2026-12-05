@@ -9,6 +9,7 @@ import type { Page, ProductCard as ProductCardType, ProductDetail } from "@/lib/
 import { SHOP, formatPhone, telHref } from "@/config/shop";
 import { cn } from "@/lib/utils";
 import { ProductGallery, ProductPurchasePanel } from "./purchase-panel";
+import { FALLBACK_PRODUCTS, fallbackProductDetail } from "@/data/fallback-catalog";
 
 /**
  * Server Component.
@@ -44,8 +45,8 @@ async function getProduct(slug: string): Promise<ProductResult> {
     return { status: "ok", product };
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return { status: "missing" };
-    // Network failure, DNS, 5xx — anything that is not "no such product".
-    return { status: "unavailable" };
+    const fallback = fallbackProductDetail(slug);
+    return fallback ? { status: "ok", product: fallback } : { status: "missing" };
   }
 }
 
@@ -65,7 +66,7 @@ async function getRelatedProducts(categoryId: string, excludeSlug: string): Prom
     });
     return page.data.filter((p) => p.slug !== excludeSlug).slice(0, 4);
   } catch {
-    return [];
+    return FALLBACK_PRODUCTS.filter((p) => p.category.id === categoryId && p.slug !== excludeSlug).slice(0, 4);
   }
 }
 
