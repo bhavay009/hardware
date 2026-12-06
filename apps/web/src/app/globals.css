@@ -55,9 +55,9 @@
           Inter: body copy — neutral, highly legible at small sizes.
           JetBrains Mono: reserved for admin tables and reference numbers
             where columns must align; never used in storefront prose. ---- */
-  --font-display: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-display: "Arial Narrow", "Helvetica Neue", Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: Inter, "Helvetica Neue", Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", ui-monospace, monospace;
 
   /* ---- Type scale: tight, editorial, clamp()-based display sizes so
           headlines scale with the viewport rather than jumping at breakpoints. ---- */

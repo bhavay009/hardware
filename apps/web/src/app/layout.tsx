@@ -1,32 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { SHOP } from "@/config/shop";
 import { StructuredData } from "@/components/structured-data";
 import "./globals.css";
-
-/**
- * Fonts are self-hosted by next/font at build time — no render-blocking request
- * to Google, no layout shift, and no third-party origin in the critical path.
- * `display: swap` means text paints immediately in the fallback.
- */
-const interTight = Inter_Tight({
-  subsets: ["latin"],
-  variable: "--font-inter-tight",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   // TODO: set this to the real domain once it is registered. It only affects
@@ -73,7 +49,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en-IN"
       suppressHydrationWarning
-      className={`${interTight.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-dvh antialiased">
         {/* First tab stop on every page — keyboard users should not have to

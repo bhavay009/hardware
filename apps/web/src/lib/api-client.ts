@@ -169,6 +169,9 @@ export async function serverFetch<T>(
    * one error type and can decide what the customer should be shown.
    */
   let res: Response;
+  if (BASE_URL.startsWith("/")) {
+    throw new ApiError("Catalogue is using the built-in storefront data", 503, "UPSTREAM_UNAVAILABLE");
+  }
   try {
     res = await fetch(`${BASE_URL}${path}`, {
       headers: TENANT_ID ? { "x-tenant-id": TENANT_ID } : {},
